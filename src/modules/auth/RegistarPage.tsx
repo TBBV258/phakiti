@@ -165,7 +165,7 @@ export default function RegistarPage() {
       email: d.email,
       password: d.palavraPasse,
       options: {
-        emailRedirectTo: `${window.location.origin}/login`,
+        emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}login`,
         data: { nome: d.nomeAdmin, [CHAVE_REGISTO_PENDENTE]: instituicao },
       },
     })

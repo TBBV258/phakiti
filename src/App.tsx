@@ -49,7 +49,8 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter>
+        {/* BASE_URL é '/' localmente e '/phakiti/' no GitHub Pages */}
+        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <Routes>
             {/* Página pública */}
             <Route path="/" element={<LandingPage />} />

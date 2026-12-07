@@ -177,7 +177,7 @@ const Hero = React.memo(() => (
       />
       <div className="relative z-10 rounded-xl overflow-hidden border border-gray-800/60 shadow-2xl shadow-black/50">
         <img
-          src="/dashboard-preview.jpg"
+          src={`${import.meta.env.BASE_URL}dashboard-preview.jpg`}
           alt="Phakiti — dashboard com carteira de crédito, desembolsos e mapa de atrasos"
           className="w-full h-auto"
           loading="eager"

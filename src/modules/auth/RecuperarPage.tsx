@@ -20,7 +20,7 @@ export default function RecuperarPage() {
   const enviar = handleSubmit(async ({ email }) => {
     setErro(null)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/nova-palavra-passe`,
+      redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}nova-palavra-passe`,
     })
     if (error) return setErro(traduzirErro(error))
     setEnviado(true)

@@ -1,81 +1,48 @@
+import path from 'node:path'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import path from 'node:path'
 
-// https://vite.dev/config/
+// Em pastas de rede (ex.: \\SMA-ATLAS\...) o observador de ficheiros falha.
+// Nesses casos arrancar com PHAKITI_SEM_WATCH=1 (as alterações exigem reiniciar).
+const semWatch = process.env.PHAKITI_SEM_WATCH === '1'
+
+// Caminho base do site: '/' localmente; '/phakiti/' no GitHub Pages (definido no workflow).
+const base = process.env.PHAKITI_BASE ?? '/'
+
 export default defineConfig({
-  root: 'P:/',
-  server: {
-    host: '0.0.0.0',
-    port: 5173,
-    watch: {
-      usePolling: true,
-      interval: 2000,
-      ignored: [
-        '**/vite.config.*',
-        '**/.env*',
-        '**/node_modules/**',
-        '**/.git/**',
-        '**/dist/**',
-        '**/*.log'
-      ],
-    },
-  },
-  preview: {
-    host: '0.0.0.0',
-    port: 5173,
-  },
+  base,
   plugins: [
-    tailwindcss(),
     react(),
+    tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      includeAssets: ['favicon.svg', 'icons.svg'],
       manifest: {
-        name: 'Phakiti - Microcrédito',
+        name: 'Phakiti — Microcrédito',
         short_name: 'Phakiti',
         description: 'Plataforma SaaS de microcrédito para Moçambique',
-        theme_color: '#0a0a0a',
-        background_color: '#0a0a0a',
-        display: 'standalone',
-        start_url: '/',
         lang: 'pt',
-        icons: [
-          {
-            src: 'pwa-192x192.png',
-            sizes: '192x192',
-            type: 'image/png',
-          },
-          {
-            src: 'pwa-512x512.png',
-            sizes: '512x512',
-            type: 'image/png',
-          },
-        ],
+        start_url: `${base}app`,
+        scope: base,
+        display: 'standalone',
+        background_color: '#0a0a0a',
+        theme_color: '#0a0a0a',
+        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24,
-              },
-            },
-          },
-        ],
+        globPatterns: ['**/*.{js,css,html,svg,jpg,png,woff2}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        navigateFallback: `${base}index.html`,
       },
     }),
   ],
   resolve: {
-    alias: {
-      '@': path.resolve('P:/src'),
-    },
+    alias: { '@': path.resolve(import.meta.dirname, 'src') },
+  },
+  server: {
+    port: 5173,
+    watch: semWatch ? null : undefined,
   },
 })
