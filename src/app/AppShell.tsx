@@ -13,6 +13,7 @@ import {
   Menu,
   Bell,
   UserCircle,
+  UsersRound,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Separator } from '@/components/ui/separator'
@@ -35,6 +36,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { label: 'Início', href: '/app', icon: LayoutDashboard },
   { label: 'Clientes', href: '/app/clientes', icon: Users, permissoes: ['clientes.ler'] },
+  { label: 'Grupos', href: '/app/grupos', icon: UsersRound, permissoes: ['clientes.ler'] },
   { label: 'Empréstimos', href: '/app/emprestimos', icon: CreditCard, permissoes: ['emprestimos.ler'] },
   { label: 'Pagamentos', href: '/app/pagamentos', icon: Banknote, permissoes: ['pagamentos.ler'] },
   { label: 'Cobrança', href: '/app/cobranca', icon: PhoneCall, permissoes: ['cobrancas.ler'] },

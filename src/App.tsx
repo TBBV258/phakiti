@@ -12,6 +12,12 @@ import NovaPalavraPassePage from '@/modules/auth/NovaPalavraPassePage'
 import RegistarDispositivoPage from '@/modules/dispositivos/RegistarDispositivoPage'
 import ContaPage from '@/modules/conta/ContaPage'
 import ConfiguracoesPage from '@/modules/configuracoes/ConfiguracoesPage'
+import ClientesPage from '@/modules/clientes/ClientesPage'
+import ClienteFormPage from '@/modules/clientes/ClienteFormPage'
+import ClienteDetalhePage from '@/modules/clientes/ClienteDetalhePage'
+import GruposPage from '@/modules/grupos/GruposPage'
+import GrupoFormPage from '@/modules/grupos/GrupoFormPage'
+import GrupoDetalhePage from '@/modules/grupos/GrupoDetalhePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -66,7 +72,15 @@ export default function App() {
             <Route path="/app" element={<AreaApp />}>
               <Route index element={<DashboardPage />} />
               <Route path="conta" element={<ContaPage />} />
-              <Route path="clientes" element={<EmDesenvolvimento nome="Módulo de Clientes — Fase 2" />} />
+              {/* Clientes e grupos (Fase 2) */}
+              <Route path="clientes" element={<RotaProtegida permissao="clientes.ler"><ClientesPage /></RotaProtegida>} />
+              <Route path="clientes/novo" element={<RotaProtegida permissao="clientes.criar"><ClienteFormPage /></RotaProtegida>} />
+              <Route path="clientes/:id" element={<RotaProtegida permissao="clientes.ler"><ClienteDetalhePage /></RotaProtegida>} />
+              <Route path="clientes/:id/editar" element={<RotaProtegida permissao="clientes.editar"><ClienteFormPage /></RotaProtegida>} />
+              <Route path="grupos" element={<RotaProtegida permissao="clientes.ler"><GruposPage /></RotaProtegida>} />
+              <Route path="grupos/novo" element={<RotaProtegida permissao="clientes.criar"><GrupoFormPage /></RotaProtegida>} />
+              <Route path="grupos/:id" element={<RotaProtegida permissao="clientes.ler"><GrupoDetalhePage /></RotaProtegida>} />
+              <Route path="grupos/:id/editar" element={<RotaProtegida permissao="clientes.editar"><GrupoFormPage /></RotaProtegida>} />
               <Route path="emprestimos" element={<EmDesenvolvimento nome="Módulo de Empréstimos — Fase 3" />} />
               <Route path="pagamentos" element={<EmDesenvolvimento nome="Módulo de Pagamentos — Fase 4" />} />
               <Route path="cobranca" element={<EmDesenvolvimento nome="Módulo de Cobrança — Fase 5" />} />
