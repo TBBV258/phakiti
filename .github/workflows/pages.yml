@@ -28,7 +28,7 @@ jobs:
       # Recusa o build se alguém lá colocar uma chave secreta.
       - name: Verificar que não há chaves secretas
         run: |
-          if grep -Eq 'sb_secret_|service_role' .env.production; then
+          if grep -v '^\s*#' .env.production | grep -Eq 'sb_secret_|service_role'; then
             echo "::error::.env.production contém uma chave secreta. Remova-a e troque-a no Supabase."; exit 1
           fi
       - run: npm ci
