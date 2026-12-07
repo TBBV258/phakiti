@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phakiti — Gestão de Microcrédito</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --navy:#0D2B6E;--navy2:#1A3F8F;--gold:#C9A227;--gold2:#E8BB3A;
+    --bg:#F4F6FB;--card:#fff;--text:#0D2B6E;--text2:#4A5568;--text3:#718096;
+    --border:#E2E8F0;--danger:#E53E3E;--success:#38A169;--warn:#D69E2E;
+    --sidebar-w:220px;
+  }
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+  /* SIDEBAR */
+  #sidebar{width:var(--sidebar-w);background:var(--navy);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+  #sidebar .logo{padding:20px 16px 14px;border-bottom:1px solid rgba(255,255,255,.1)}
+  #sidebar .logo-title{color:var(--gold2);font-size:20px;font-weight:700;letter-spacing:.5px}
+  #sidebar .logo-sub{color:rgba(255,255,255,.5);font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+  .nav-section{padding:12px 0 4px;color:rgba(255,255,255,.35);font-size:10px;letter-spacing:1.2px;text-transform:uppercase;padding-left:16px}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;color:rgba(255,255,255,.7);font-size:13px;border-left:3px solid transparent;transition:all .15s;user-select:none}
+  .nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+  .nav-item.active{background:rgba(201,162,39,.15);color:var(--gold2);border-left-color:var(--gold2)}
+  .nav-item i{font-size:16px;width:18px;flex-shrink:0}
+  .nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:600}
+
+  /* MAIN */
+  #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  #topbar{background:var(--card);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  #topbar .page-title{font-size:16px;font-weight:600;color:var(--navy)}
+  .topbar-right{display:flex;align-items:center;gap:12px}
+  .tb-btn{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer;color:var(--text2);font-size:13px;display:flex;align-items:center;gap:6px;transition:background .15s}
+  .tb-btn:hover{background:var(--bg)}
+  .tb-btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .tb-btn.primary:hover{background:var(--navy2)}
+  #content{flex:1;overflow-y:auto;padding:24px}
+
+  /* CARDS & KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 18px}
+  .kpi-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .kpi-val{font-size:26px;font-weight:700;color:var(--navy)}
+  .kpi-sub{font-size:12px;margin-top:4px}
+  .kpi-up{color:var(--success)}.kpi-down{color:var(--danger)}
+  .kpi-accent{border-top:3px solid var(--gold)}
+  .kpi-accent2{border-top:3px solid var(--navy2)}
+  .kpi-accent3{border-top:3px solid var(--success)}
+  .kpi-accent4{border-top:3px solid var(--danger)}
+  .row2{display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:24px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .card-title{font-size:14px;font-weight:600;color:var(--navy)}
+  .card-action{font-size:12px;color:var(--navy2);cursor:pointer;border:none;background:none;display:flex;align-items:center;gap:4px}
+
+  /* TABLE */
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:8px 10px;color:var(--text3);font-weight:500;font-size:12px;border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.4px}
+  td{padding:10px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:#F8FAFE}
+
+  /* BADGES */
+  .badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+  .badge-ok{background:#E6F4EA;color:#1B6B35}
+  .badge-warn{background:#FEF3C7;color:#92400E}
+  .badge-danger{background:#FEE2E2;color:#9B1C1C}
+  .badge-info{background:#EBF4FF;color:#1E40AF}
+
+  /* ALERTS */
+  .alert-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;margin-bottom:8px;font-size:13px}
+  .alert-urgent{background:#FEF2F2;border-left:3px solid var(--danger)}
+  .alert-warn{background:#FFFBEB;border-left:3px solid var(--warn)}
+  .alert-ok{background:#F0FDF4;border-left:3px solid var(--success)}
+
+  /* FORMS */
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  .form-label{font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+  .form-input{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--text);outline:none;width:100%}
+  .form-input:focus{border-color:var(--navy2);box-shadow:0 0 0 3px rgba(26,63,143,.1)}
+  .form-select{border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:14px;color:var(--text);background:var(--card);width:100%}
+
+  /* BUTTONS */
+  .btn{padding:9px 18px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:6px;transition:opacity .15s}
+  .btn:hover{opacity:.85}
+  .btn-primary{background:var(--navy);color:#fff}
+  .btn-gold{background:var(--gold);color:#fff}
+  .btn-outline{background:none;border:1px solid var(--border);color:var(--text2)}
+
+  /* MISC */
+  .avatar{width:32px;height:32px;border-radius:50%;background:var(--navy2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0}
+  .progress-bar-wrap{background:#E2E8F0;border-radius:4px;height:6px;margin-top:4px}
+  .progress-bar{background:var(--navy2);border-radius:4px;height:6px}
+  .stat-row{display:flex;gap:16px;margin-bottom:16px}
+  .stat-pill{flex:1;background:var(--bg);border-radius:8px;padding:12px;text-align:center}
+  .stat-pill .num{font-size:20px;font-weight:700;color:var(--navy)}
+  .stat-pill .lbl{font-size:11px;color:var(--text3);margin-top:2px}
+  .mini-list{list-style:none}
+  .mini-list li{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .mini-list li:last-child{border-bottom:none}
+  .page{display:none}
+  .page.active{display:block}
+  .notif-dot{width:8px;height:8px;background:var(--danger);border-radius:50%;display:inline-block}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <div class="logo-title">PHAKITI</div>
+    <div class="logo-sub">Gestão de Microcrédito</div>
+  </div>
+
+  <div class="nav-section">Principal</div>
+  <div class="nav-item active" onclick="go('dashboard',this)"><i class="ti ti-layout-dashboard"></i> Dashboard</div>
+  <div class="nav-item" onclick="go('emprestimos',this)"><i class="ti ti-file-invoice"></i> Empréstimos</div>
+  <div class="nav-item" onclick="go('clientes',this)"><i class="ti ti-users"></i> Clientes</div>
+  <div class="nav-item" onclick="go('pagamentos',this)"><i class="ti ti-credit-card"></i> Pagamentos</div>
+
+  <div class="nav-section">Operações</div>
+  <div class="nav-item" onclick="go('cobrancas',this)"><i class="ti ti-bell-ringing"></i> Cobranças <span class="nav-badge">7</span></div>
+  <div class="nav-item" onclick="go('relatorios',this)"><i class="ti ti-chart-bar"></i> Relatórios</div>
+
+  <div class="nav-section">Sistema</div>
+  <div class="nav-item" onclick="go('utilizadores',this)"><i class="ti ti-shield-check"></i> Utilizadores</div>
+  <div class="nav-item" onclick="go('configuracoes',this)"><i class="ti ti-settings"></i> Configurações</div>
+
+  <div style="margin-top:auto;padding:14px 16px;border-top:1px solid rgba(255,255,255,.1)">
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="avatar">AM</div>
+      <div>
+        <div style="color:#fff;font-size:12px;font-weight:600">Ana Machava</div>
+        <div style="color:rgba(255,255,255,.4);font-size:11px">Administrador</div>
+      </div>
+      <i class="ti ti-logout" style="margin-left:auto;color:rgba(255,255,255,.3);cursor:pointer;font-size:16px"></i>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="page-title" id="topTitle">Dashboard</div>
+    <div class="topbar-right">
+      <button class="tb-btn"><i class="ti ti-help-circle"></i> Ajuda</button>
+      <button class="tb-btn"><i class="ti ti-bell"></i> <span class="notif-dot"></span></button>
+      <button class="tb-btn primary" onclick="alert('Funcionalidade: Novo Empréstimo')"><i class="ti ti-plus"></i> Novo Empréstimo</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="pg-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-accent">
+          <div class="kpi-label">Carteira Activa</div>
+          <div class="kpi-val">4.2M <span style="font-size:14px;color:var(--text3)">MZN</span></div>
+          <div class="kpi-sub kpi-up"><i class="ti ti-trending-up"></i> +12% vs mês anterior</div>
+        </div>
+        <div class="kpi-card kpi-accent2">
+          <div class="kpi-label">Empréstimos Activos</div>
+          <div class="kpi-val">183</div>
+          <div class="kpi-sub kpi-up"><i class="ti ti-trending-up"></i> +8 novos este mês</div>
+        </div>
+        <div class="kpi-card kpi-accent3">
+          <div class="kpi-label">Recuperação Mensal</div>
+          <div class="kpi-val">87 <span style="font-size:14px;color:var(--text3)">%</span></div>
+          <div class="kpi-sub" style="color:var(--text3)">Meta: 90%</div>
+          <div class="progress-bar-wrap"><div class="progress-bar" style="width:87%"></div></div>
+        </div>
+        <div class="kpi-card kpi-accent4">
+          <div class="kpi-label">Em Incumprimento</div>
+          <div class="kpi-val">7 <span style="font-size:14px;color:var(--text3)">casos</span></div>
+          <div class="kpi-sub kpi-down"><i class="ti ti-alert-triangle"></i> 342.500 MZN em risco</div>
+        </div>
+      </div>
+
+      <div class="row2">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-chart-line"></i> Desembolsos vs Recuperações (MZN × 1000)</div>
+            <select class="form-select" style="width:auto;padding:4px 8px;font-size:12px">
+              <option>2025</option><option>2024</option>
+            </select>
+          </div>
+          <div style="position:relative;width:100%;height:220px">
+            <canvas id="mainChart" role="img" aria-label="Gráfico de desembolsos e recuperações mensais">Dados mensais 2025.</canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title"><i class="ti ti-bell-ringing"></i> Alertas de Cobrança</div>
+            <span style="font-size:11px;color:var(--danger);font-weight:600">7 urgentes</span>
+          </div>
+          <div class="alert-item alert-urgent">
+            <i class="ti ti-alert-circle" style="color:var(--danger);font-size:15px;margin-top:1px"></i>
+            <div><div style="font-weight:600;color:#7F1D1D">João Sitoe — 3 parcelas</div><div style="color:var(--text3);font-size:12px;margin-top:2px">45.000 MZN · Vencida há 62 dias</div></div>
+          </div>
+          <div class="alert-item alert-warn">
+            <i class="ti ti-clock" style="color:var(--warn);font-size:15px;margin-top:1px"></i>
+            <div><div style="font-weight:600;color:#78350F">Maria Cossa — 1 parcela</div><div style="color:var(--text3);font-size:12px;margin-top:2px">12.500 MZN · Vencida há 15 dias</div></div>
+          </div>
+          <div class="alert-item alert-warn">
+            <i class="ti ti-clock" style="color:var(--warn);font-size:15px;margin-top:1px"></i>
+            <div><div style="font-weight:600;color:#78350F">Abel Nhantumbo — 1 parcela</div><div style="color:var(--text3);font-size:12px;margin-top:2px">8.200 MZN · Vencida há 10 dias</div></div>
+          </div>
+          <div class="alert-item alert-ok">
+            <i class="ti ti-check" style="color:var(--success);font-size:15px;margin-top:1px"></i>
+            <div><div style="font-weight:600;color:#14532D">3 parcelas vencem hoje</div><div style="color:var(--text3);font-size:12px;margin-top:2px">Total: 31.000 MZN</div></div>
+          </div>
+          <button class="btn btn-outline" style="width:100%;margin-top:10px;justify-content:center" onclick="go('cobrancas',null)">Ver todas as cobranças</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Empréstimos Recentes</div>
+          <button class="card-action" onclick="go('emprestimos',null)">Ver todos <i class="ti ti-arrow-right"></i></button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cliente</th><th>Valor</th><th>Taxa</th><th>Parcelas</th><th>Próx. Pagamento</th><th>Estado</th></tr></thead>
+            <tbody>
+              <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px">JM</div>José Mabunda</div></td><td>150.000 MZN</td><td>18% a.a.</td><td>5/12</td><td>20 Jun 2025</td><td><span class="badge badge-ok">Em dia</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#C9A227">FL</div>Felicidade Langa</div></td><td>80.000 MZN</td><td>15% a.a.</td><td>2/6</td><td>18 Jun 2025</td><td><span class="badge badge-ok">Em dia</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#E53E3E">JS</div>João Sitoe</div></td><td>90.000 MZN</td><td>20% a.a.</td><td>0/6</td><td>—</td><td><span class="badge badge-danger">Incumprimento</span></td></tr>
+              <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#38A169">SM</div>Sofia Mondlane</div></td><td>45.000 MZN</td><td>18% a.a.</td><td>3/9</td><td>25 Jun 2025</td><td><span class="badge badge-warn">Atenção</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPRÉSTIMOS -->
+    <div class="page" id="pg-emprestimos">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-size:13px;color:var(--text3)">183 empréstimos activos</div>
+        <div style="display:flex;gap:10px">
+          <input class="form-input" placeholder="Pesquisar cliente..." style="width:200px">
+          <select class="form-select" style="width:auto"><option>Todos os estados</option><option>Em dia</option><option>Atenção</option><option>Incumprimento</option></select>
+          <button class="btn btn-primary"><i class="ti ti-plus"></i> Novo Empréstimo</button>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="stat-row">
+          <div class="stat-pill"><div class="num">183</div><div class="lbl">Total Activos</div></div>
+          <div class="stat-pill"><div class="num">4.2M</div><div class="lbl">Carteira (MZN)</div></div>
+          <div class="stat-pill"><div class="num">162</div><div class="lbl">Em Dia</div></div>
+          <div class="stat-pill"><div class="num">14</div><div class="lbl">Em Atenção</div></div>
+          <div class="stat-pill"><div class="num" style="color:var(--danger)">7</div><div class="lbl">Incumprimento</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Nº</th><th>Cliente</th><th>Valor</th><th>Tipo Juro</th><th>Taxa</th><th>Início</th><th>Fim</th><th>Parcelas</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--navy2);font-weight:600">#EMP-0183</td><td>José Mabunda</td><td>150.000</td><td><span class="badge badge-info">Simples</span></td><td>18%</td><td>Jan 2025</td><td>Jan 2026</td><td>5/12</td><td><span class="badge badge-ok">Em dia</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td style="color:var(--navy2);font-weight:600">#EMP-0182</td><td>Felicidade Langa</td><td>80.000</td><td><span class="badge badge-warn">Composto</span></td><td>15%</td><td>Abr 2025</td><td>Out 2025</td><td>2/6</td><td><span class="badge badge-ok">Em dia</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td style="color:var(--navy2);font-weight:600">#EMP-0179</td><td>João Sitoe</td><td>90.000</td><td><span class="badge badge-info">Simples</span></td><td>20%</td><td>Nov 2024</td><td>Mai 2025</td><td>0/6</td><td><span class="badge badge-danger">Incumprimento</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td style="color:var(--navy2);font-weight:600">#EMP-0178</td><td>Sofia Mondlane</td><td>45.000</td><td><span class="badge badge-info">Simples</span></td><td>18%</td><td>Out 2024</td><td>Jul 2025</td><td>3/9</td><td><span class="badge badge-warn">Atenção</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="page" id="pg-clientes">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-size:13px;color:var(--text3)">248 clientes registados</div>
+        <div style="display:flex;gap:10px">
+          <input class="form-input" placeholder="Pesquisar..." style="width:200px">
+          <button class="btn btn-primary"><i class="ti ti-user-plus"></i> Novo Cliente</button>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Cliente</th><th>BI / NUIT</th><th>Telefone</th><th>Empréstimos</th><th>Saldo Devedor</th><th>Classificação</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px">JM</div>José Mabunda</div></td><td>147856329B</td><td>+258 84 123 4567</td><td>3</td><td>145.000 MZN</td><td><span class="badge badge-ok">Bom pagador</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#C9A227">FL</div>Felicidade Langa</div></td><td>258963741A</td><td>+258 82 987 6543</td><td>1</td><td>78.500 MZN</td><td><span class="badge badge-ok">Bom pagador</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#E53E3E">JS</div>João Sitoe</div></td><td>369852147C</td><td>+258 86 555 0001</td><td>2</td><td>90.000 MZN</td><td><span class="badge badge-danger">Risco alto</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:11px;background:#38A169">SM</div>Sofia Mondlane</div></td><td>741258963D</td><td>+258 84 777 2222</td><td>2</td><td>42.000 MZN</td><td><span class="badge badge-warn">Atenção</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PAGAMENTOS -->
+    <div class="page" id="pg-pagamentos">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-size:13px;color:var(--text3)">Registo de todos os pagamentos recebidos</div>
+        <button class="btn btn-primary"><i class="ti ti-plus"></i> Registar Pagamento</button>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="stat-row">
+          <div class="stat-pill"><div class="num">892.500</div><div class="lbl">Recebido Jun (MZN)</div></div>
+          <div class="stat-pill"><div class="num">47</div><div class="lbl">Transacções Jun</div></div>
+          <div class="stat-pill"><div class="num" style="color:var(--danger)">342.500</div><div class="lbl">Em Atraso (MZN)</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Data</th><th>Empréstimo</th><th>Cliente</th><th>Valor Pago</th><th>Capital</th><th>Juros</th><th>Multa</th><th>Método</th></tr></thead>
+          <tbody>
+            <tr><td>13 Jun 2025</td><td style="color:var(--navy2)">#EMP-0183</td><td>José Mabunda</td><td style="font-weight:600;color:var(--success)">13.500 MZN</td><td>11.200</td><td>2.300</td><td>—</td><td><span class="badge badge-info">M-Pesa</span></td></tr>
+            <tr><td>12 Jun 2025</td><td style="color:var(--navy2)">#EMP-0182</td><td>Felicidade Langa</td><td style="font-weight:600;color:var(--success)">14.200 MZN</td><td>12.500</td><td>1.700</td><td>—</td><td><span class="badge badge-info">Transferência</span></td></tr>
+            <tr><td>11 Jun 2025</td><td style="color:var(--navy2)">#EMP-0175</td><td>Pedro Cumbe</td><td style="font-weight:600;color:var(--success)">9.800 MZN</td><td>8.500</td><td>1.000</td><td>300</td><td><span class="badge badge-info">Numerário</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- COBRANÇAS -->
+    <div class="page" id="pg-cobrancas">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-size:13px;color:var(--danger);font-weight:600">7 casos urgentes requerem acção imediata</div>
+        <button class="btn btn-gold"><i class="ti ti-send"></i> Enviar Alertas SMS</button>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><i class="ti ti-alert-triangle" style="color:var(--danger)"></i> Parcelas Vencidas</div></div>
+        <table>
+          <thead><tr><th>Cliente</th><th>Empréstimo</th><th>Parcelas Vencidas</th><th>Valor Total</th><th>Dias em Atraso</th><th>Multa Acumulada</th><th>Última Acção</th><th></th></tr></thead>
+          <tbody>
+            <tr><td>João Sitoe</td><td style="color:var(--navy2)">#EMP-0179</td><td>3</td><td style="color:var(--danger);font-weight:600">45.000 MZN</td><td><span class="badge badge-danger">62 dias</span></td><td>2.700 MZN</td><td>SMS 01 Jun</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Accionar</button></td></tr>
+            <tr><td>Maria Cossa</td><td style="color:var(--navy2)">#EMP-0181</td><td>1</td><td style="color:var(--warn);font-weight:600">12.500 MZN</td><td><span class="badge badge-warn">15 dias</span></td><td>375 MZN</td><td>SMS 05 Jun</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Accionar</button></td></tr>
+            <tr><td>Abel Nhantumbo</td><td style="color:var(--navy2)">#EMP-0180</td><td>1</td><td style="color:var(--warn);font-weight:600">8.200 MZN</td><td><span class="badge badge-warn">10 dias</span></td><td>246 MZN</td><td>—</td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Accionar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- RELATÓRIOS -->
+    <div class="page" id="pg-relatorios">
+      <div style="margin-bottom:20px;font-size:13px;color:var(--text3)">Gera e exporta relatórios automáticos da carteira</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px">
+        <div class="card" style="text-align:center;padding:24px;cursor:pointer">
+          <i class="ti ti-file-analytics" style="font-size:36px;color:var(--navy2);margin-bottom:10px"></i>
+          <div style="font-weight:600;margin-bottom:4px">Carteira Activa</div>
+          <div style="font-size:12px;color:var(--text3)">Resumo completo da carteira</div>
+          <button class="btn btn-outline" style="margin-top:12px;width:100%;font-size:12px">Gerar PDF</button>
+        </div>
+        <div class="card" style="text-align:center;padding:24px;cursor:pointer">
+          <i class="ti ti-report-money" style="font-size:36px;color:var(--gold);margin-bottom:10px"></i>
+          <div style="font-weight:600;margin-bottom:4px">Recuperações</div>
+          <div style="font-size:12px;color:var(--text3)">Pagamentos e cobranças</div>
+          <button class="btn btn-outline" style="margin-top:12px;width:100%;font-size:12px">Gerar PDF</button>
+        </div>
+        <div class="card" style="text-align:center;padding:24px;cursor:pointer">
+          <i class="ti ti-alert-circle" style="font-size:36px;color:var(--danger);margin-bottom:10px"></i>
+          <div style="font-weight:600;margin-bottom:4px">Inadimplência</div>
+          <div style="font-size:12px;color:var(--text3)">Casos em incumprimento</div>
+          <button class="btn btn-outline" style="margin-top:12px;width:100%;font-size:12px">Gerar PDF</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Relatórios Gerados</div></div>
+        <ul class="mini-list">
+          <li><span><i class="ti ti-file-type-pdf" style="color:var(--danger);margin-right:6px"></i> Carteira — Maio 2025</span><button class="btn btn-outline" style="padding:4px 12px;font-size:12px"><i class="ti ti-download"></i> Baixar</button></li>
+          <li><span><i class="ti ti-file-type-pdf" style="color:var(--danger);margin-right:6px"></i> Recuperações — Maio 2025</span><button class="btn btn-outline" style="padding:4px 12px;font-size:12px"><i class="ti ti-download"></i> Baixar</button></li>
+          <li><span><i class="ti ti-file-type-pdf" style="color:var(--danger);margin-right:6px"></i> Inadimplência — Abril 2025</span><button class="btn btn-outline" style="padding:4px 12px;font-size:12px"><i class="ti ti-download"></i> Baixar</button></li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- UTILIZADORES -->
+    <div class="page" id="pg-utilizadores">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <div style="font-size:13px;color:var(--text3)">Controlo de acessos e permissões</div>
+        <button class="btn btn-primary"><i class="ti ti-user-plus"></i> Adicionar Utilizador</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Utilizador</th><th>Email</th><th>Função</th><th>Último Acesso</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">AM</div>Ana Machava</div></td><td>ana@phakiti.mz</td><td><span class="badge badge-info">Administrador</span></td><td>Hoje 09:14</td><td><span class="badge badge-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Editar</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="background:#C9A227">CM</div>Carlos Moiane</div></td><td>carlos@phakiti.mz</td><td><span class="badge badge-warn">Gestor de Crédito</span></td><td>Hoje 08:30</td><td><span class="badge badge-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Editar</button></td></tr>
+            <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="background:#38A169">LS</div>Lúcia Salomão</div></td><td>lucia@phakiti.mz</td><td><span class="badge">Cobrador</span></td><td>Ontem 17:22</td><td><span class="badge badge-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:4px 10px;font-size:12px">Editar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- CONFIGURAÇÕES -->
+    <div class="page" id="pg-configuracoes">
+      <div class="card" style="max-width:620px">
+        <div class="card-title" style="margin-bottom:16px">Configurações da Instituição</div>
+        <div class="form-grid">
+          <div class="form-group"><label class="form-label">Nome da Instituição</label><input class="form-input" value="Phakiti Microcrédito Lda."></div>
+          <div class="form-group"><label class="form-label">NUIT</label><input class="form-input" value="400234567"></div>
+          <div class="form-group"><label class="form-label">Moeda</label><select class="form-select"><option>MZN — Metical Moçambicano</option></select></div>
+          <div class="form-group"><label class="form-label">Taxa de Mora Padrão (%)</label><input class="form-input" value="5"></div>
+          <div class="form-group"><label class="form-label">Tipo de Juro Padrão</label><select class="form-select"><option>Configurável por empréstimo</option><option>Simples</option><option>Composto</option></select></div>
+          <div class="form-group"><label class="form-label">Alertas SMS</label><select class="form-select"><option>Activado</option><option>Desactivado</option></select></div>
+          <div class="form-group"><label class="form-label">Email Institucional</label><input class="form-input" value="geral@phakiti.mz"></div>
+          <div class="form-group"><label class="form-label">Telefone</label><input class="form-input" value="+258 21 000 000"></div>
+        </div>
+        <div style="margin-top:20px;display:flex;gap:10px">
+          <button class="btn btn-primary">Guardar Configurações</button>
+          <button class="btn btn-outline">Cancelar</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+  const pages = {
+    dashboard:'Dashboard', emprestimos:'Empréstimos', clientes:'Clientes',
+    pagamentos:'Pagamentos', cobrancas:'Cobranças e Alertas',
+    relatorios:'Relatórios', utilizadores:'Utilizadores', configuracoes:'Configurações'
+  };
+
+  function go(p, el) {
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    document.getElementById('pg-' + p).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.getElementById('topTitle').textContent = pages[p];
+  }
+
+  // Chart
+  const ctx = document.getElementById('mainChart').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Jan','Fev','Mar','Abr','Mai','Jun'],
+      datasets: [
+        { label: 'Desembolsos', data: [620,480,710,540,890,650], backgroundColor: '#1A3F8F', borderRadius: 4 },
+        { label: 'Recuperações', data: [540,430,650,510,780,590], backgroundColor: '#C9A227', borderRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#4A5568', font: { size: 12 } } } },
+      scales: {
+        x: { ticks: { color: '#718096' }, grid: { display: false } },
+        y: { ticks: { color: '#718096', callback: v => v + 'K' }, grid: { color: '#F1F5F9' } }
+      }
+    }
+  });
+</script>
+</body>
+</html>

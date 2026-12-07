@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phakiti — Super Admin</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --navy:#0D2B6E;--navy2:#1A3F8F;--gold:#C9A227;--gold2:#E8BB3A;
+    --bg:#0A0F1E;--panel:#111827;--card:#1A2236;--border:#1F2D45;
+    --text:#E2E8F0;--text2:#94A3B8;--text3:#475569;
+    --success:#22C55E;--danger:#EF4444;--warn:#F59E0B;--info:#3B82F6;
+  }
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden}
+
+  /* SIDEBAR */
+  #sidebar{width:200px;background:var(--panel);display:flex;flex-direction:column;border-right:1px solid var(--border);flex-shrink:0}
+  .logo{padding:18px 16px;border-bottom:1px solid var(--border)}
+  .logo-badge{background:var(--danger);color:#fff;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;letter-spacing:.5px;display:inline-block;margin-bottom:6px}
+  .logo-title{color:var(--gold2);font-size:15px;font-weight:700}
+  .logo-sub{color:var(--text3);font-size:10px;margin-top:2px}
+  .nav-item{display:flex;align-items:center;gap:9px;padding:9px 16px;cursor:pointer;color:var(--text2);font-size:13px;border-left:3px solid transparent;transition:all .15s;user-select:none}
+  .nav-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+  .nav-item.active{color:var(--gold2);border-left-color:var(--gold2);background:rgba(201,162,39,.08)}
+  .nav-item i{font-size:16px;width:18px}
+  .nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;padding:1px 5px;border-radius:8px;font-weight:600}
+
+  /* MAIN */
+  #main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+  #topbar{background:var(--panel);border-bottom:1px solid var(--border);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between}
+  .topbar-title{font-size:14px;font-weight:600;color:var(--text)}
+  #content{flex:1;overflow-y:auto;padding:20px}
+
+  /* BUTTONS */
+  .btn{padding:6px 14px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;display:inline-flex;align-items:center;gap:5px;transition:opacity .15s}
+  .btn:hover{opacity:.85}
+  .btn-primary{background:var(--navy2);color:#fff}
+  .btn-gold{background:var(--gold);color:#fff}
+  .btn-outline{background:none;border:1px solid var(--border);color:var(--text2)}
+  .btn-danger{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+  .btn-success{background:rgba(34,197,94,.15);color:var(--success);border:1px solid rgba(34,197,94,.3)}
+
+  /* KPI */
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  .kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .kpi-val{font-size:24px;font-weight:700}
+  .kpi-sub{font-size:11px;color:var(--text3);margin-top:3px}
+
+  /* CARDS */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .card-title{font-size:13px;font-weight:600;color:var(--text)}
+
+  /* TABLE */
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;padding:8px 10px;color:var(--text3);font-weight:500;border-bottom:1px solid var(--border);font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+  td{padding:10px;border-bottom:1px solid rgba(255,255,255,.04);color:var(--text2);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tr:hover td{background:rgba(255,255,255,.02)}
+
+  /* BADGES */
+  .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600}
+  .b-ok{background:rgba(34,197,94,.15);color:#4ADE80}
+  .b-warn{background:rgba(245,158,11,.15);color:#FCD34D}
+  .b-danger{background:rgba(239,68,68,.15);color:#F87171}
+  .b-info{background:rgba(59,130,246,.15);color:#93C5FD}
+  .b-gray{background:rgba(255,255,255,.08);color:var(--text2)}
+
+  /* MISC */
+  .org-icon{width:32px;height:32px;border-radius:8px;background:var(--navy2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0}
+  .org-row{display:flex;align-items:center;gap:10px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .fg{display:flex;flex-direction:column;gap:4px}
+  .fl{font-size:11px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+  .fi{background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:7px;padding:8px 12px;font-size:13px;color:var(--text);outline:none;width:100%}
+  .fi:focus{border-color:var(--navy2)}
+  .metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .metric-box{background:var(--bg);border-radius:8px;padding:12px;text-align:center}
+  .metric-box .mn{font-size:18px;font-weight:700}
+  .metric-box .ml{font-size:11px;color:var(--text3);margin-top:2px}
+  .timeline-item{display:flex;gap:12px;margin-bottom:12px;font-size:12px}
+  .tl-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .bar-wrap{background:var(--bg);border-radius:4px;height:5px;margin-bottom:10px}
+  .bar{height:5px;border-radius:4px}
+  .page{display:none}
+  .page.active{display:block}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="logo">
+    <div class="logo-badge">SUPER ADMIN</div>
+    <div class="logo-title">PHAKITI</div>
+    <div class="logo-sub">Painel de Controlo Global</div>
+  </div>
+
+  <div style="padding:12px 0 4px">
+    <div class="nav-item active" onclick="go('visao',this)"><i class="ti ti-layout-dashboard"></i> Visão Geral</div>
+    <div class="nav-item" onclick="go('clientes',this)"><i class="ti ti-building-store"></i> Instituições <span class="nav-badge">23</span></div>
+    <div class="nav-item" onclick="go('licencas',this)"><i class="ti ti-key"></i> Licenças</div>
+    <div class="nav-item" onclick="go('usuarios',this)"><i class="ti ti-users"></i> Todos os Users</div>
+    <div class="nav-item" onclick="go('suporte',this)"><i class="ti ti-headset"></i> Suporte <span class="nav-badge">3</span></div>
+    <div class="nav-item" onclick="go('financeiro',this)"><i class="ti ti-cash"></i> Financeiro</div>
+    <div class="nav-item" onclick="go('sistema',this)"><i class="ti ti-server"></i> Sistema</div>
+  </div>
+
+  <div style="margin-top:auto;padding:14px 16px;border-top:1px solid var(--border)">
+    <div style="display:flex;align-items:center;gap:8px">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff">SA</div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text)">Super Admin</div>
+        <div style="font-size:10px;color:var(--text3)">Phakiti Central</div>
+      </div>
+      <i class="ti ti-logout" style="margin-left:auto;color:var(--text3);cursor:pointer;font-size:16px"></i>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+  <div id="topbar">
+    <div class="topbar-title" id="saTitle">Visão Geral</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span style="font-size:11px;color:var(--success);display:flex;align-items:center;gap:4px">
+        <span style="width:6px;height:6px;background:var(--success);border-radius:50%;display:inline-block"></span>
+        Sistema operacional
+      </span>
+      <button class="btn btn-gold"><i class="ti ti-building-plus"></i> Nova Instituição</button>
+    </div>
+  </div>
+
+  <div id="content">
+
+    <!-- VISÃO GERAL -->
+    <div class="page active" id="pg-visao">
+      <div class="kpi-grid">
+        <div class="kpi" style="border-top:2px solid var(--gold)">
+          <div class="kpi-label">Receita Total</div>
+          <div class="kpi-val" style="color:var(--gold2)">342.000 <span style="font-size:13px;color:var(--text3)">MZN</span></div>
+          <div class="kpi-sub">23 licenças vendidas</div>
+        </div>
+        <div class="kpi" style="border-top:2px solid var(--info)">
+          <div class="kpi-label">Instituições Activas</div>
+          <div class="kpi-val" style="color:#93C5FD">21</div>
+          <div class="kpi-sub">2 em onboarding</div>
+        </div>
+        <div class="kpi" style="border-top:2px solid var(--success)">
+          <div class="kpi-label">Total de Users</div>
+          <div class="kpi-val" style="color:#4ADE80">147</div>
+          <div class="kpi-sub">Activos na plataforma</div>
+        </div>
+        <div class="kpi" style="border-top:2px solid var(--danger)">
+          <div class="kpi-label">Tickets Abertos</div>
+          <div class="kpi-val" style="color:#F87171">3</div>
+          <div class="kpi-sub">1 urgente</div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 280px;gap:14px">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Instituições Recentes</div>
+            <button class="btn btn-outline" onclick="go('clientes',null)">Ver todas</button>
+          </div>
+          <table>
+            <thead><tr><th>Instituição</th><th>Tipo</th><th>Licença</th><th>Users</th><th>Registada</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              <tr><td><div class="org-row"><div class="org-icon">CM</div>Caixa Mútua Maputo</div></td><td>Cooperativa</td><td><span class="badge b-ok">Activa</span></td><td>12</td><td>Jan 2025</td><td><span class="badge b-ok">Online</span></td><td><button class="btn btn-outline" style="padding:3px 8px" onclick="go('clientes',null)">Ver</button></td></tr>
+              <tr><td><div class="org-row"><div class="org-icon" style="background:#C9A227">FD</div>Fina Dinheiro Lda.</div></td><td>IMF</td><td><span class="badge b-ok">Activa</span></td><td>8</td><td>Fev 2025</td><td><span class="badge b-ok">Online</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+              <tr><td><div class="org-row"><div class="org-icon" style="background:#7C3AED">AS</div>Assoc. Solidária Beira</div></td><td>Associação</td><td><span class="badge b-warn">Em teste</span></td><td>4</td><td>Mai 2025</td><td><span class="badge b-warn">Onboarding</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+              <tr><td><div class="org-row"><div class="org-icon" style="background:#DC2626">NF</div>Nossas Finanças ONG</div></td><td>ONG</td><td><span class="badge b-ok">Activa</span></td><td>6</td><td>Mar 2025</td><td><span class="badge b-ok">Online</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+              <tr><td><div class="org-row"><div class="org-icon" style="background:#0891B2">RG</div>Rede de Ganho Sul</div></td><td>Cooperativa</td><td><span class="badge b-danger">Suspensa</span></td><td>3</td><td>Dez 2024</td><td><span class="badge b-danger">Bloqueada</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px">Distribuição por Tipo</div>
+            <div style="font-size:12px">
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--text2)">Cooperativas</span><span style="font-weight:600">9</span></div>
+              <div class="bar-wrap"><div class="bar" style="background:var(--info);width:39%"></div></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--text2)">IMF</span><span style="font-weight:600">6</span></div>
+              <div class="bar-wrap"><div class="bar" style="background:var(--gold);width:26%"></div></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--text2)">Associações</span><span style="font-weight:600">5</span></div>
+              <div class="bar-wrap"><div class="bar" style="background:#7C3AED;width:22%"></div></div>
+              <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:var(--text2)">ONGs</span><span style="font-weight:600">3</span></div>
+              <div class="bar-wrap"><div class="bar" style="background:var(--success);width:13%"></div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title" style="margin-bottom:12px">Actividade Recente</div>
+            <div class="timeline-item"><div class="tl-dot" style="background:var(--success)"></div><div><div style="color:var(--text)">Caixa Mútua fez login</div><div style="color:var(--text3)">há 2 min</div></div></div>
+            <div class="timeline-item"><div class="tl-dot" style="background:var(--info)"></div><div><div style="color:var(--text)">Nova licença: Fina Dinheiro</div><div style="color:var(--text3)">há 1 hora</div></div></div>
+            <div class="timeline-item"><div class="tl-dot" style="background:var(--warn)"></div><div><div style="color:var(--text)">Ticket aberto: Assoc. Solidária</div><div style="color:var(--text3)">há 3 horas</div></div></div>
+            <div class="timeline-item"><div class="tl-dot" style="background:var(--danger)"></div><div><div style="color:var(--text)">Rede de Ganho Sul suspensa</div><div style="color:var(--text3)">há 2 dias</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INSTITUIÇÕES -->
+    <div class="page" id="pg-clientes">
+      <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+        <div style="display:flex;gap:8px">
+          <input class="fi" placeholder="Pesquisar..." style="width:180px">
+          <select class="fi" style="width:auto"><option>Todos os tipos</option><option>Cooperativa</option><option>IMF</option><option>Associação</option><option>ONG</option></select>
+          <select class="fi" style="width:auto"><option>Todos os estados</option><option>Activa</option><option>Suspensa</option><option>Em teste</option></select>
+        </div>
+        <button class="btn btn-gold"><i class="ti ti-building-plus"></i> Nova Instituição</button>
+      </div>
+      <div class="card">
+        <table>
+          <thead><tr><th>Instituição</th><th>Tipo</th><th>Contacto</th><th>Licença</th><th>Valor Pago</th><th>Users</th><th>Estado</th><th>Acções</th></tr></thead>
+          <tbody>
+            <tr><td><div class="org-row"><div class="org-icon">CM</div>Caixa Mútua Maputo</div></td><td>Cooperativa</td><td>+258 21 000 001</td><td><span class="badge b-ok">Activa</span></td><td style="color:var(--gold2);font-weight:600">15.000 MZN</td><td>12</td><td><span class="badge b-ok">Online</span></td><td style="display:flex;gap:4px"><button class="btn btn-outline" style="padding:3px 8px">Editar</button><button class="btn btn-danger" style="padding:3px 8px">Suspender</button></td></tr>
+            <tr><td><div class="org-row"><div class="org-icon" style="background:#C9A227">FD</div>Fina Dinheiro Lda.</div></td><td>IMF</td><td>+258 21 000 002</td><td><span class="badge b-ok">Activa</span></td><td style="color:var(--gold2);font-weight:600">15.000 MZN</td><td>8</td><td><span class="badge b-ok">Online</span></td><td style="display:flex;gap:4px"><button class="btn btn-outline" style="padding:3px 8px">Editar</button><button class="btn btn-danger" style="padding:3px 8px">Suspender</button></td></tr>
+            <tr><td><div class="org-row"><div class="org-icon" style="background:#7C3AED">AS</div>Assoc. Solidária Beira</div></td><td>Associação</td><td>+258 23 000 003</td><td><span class="badge b-warn">Em teste</span></td><td style="color:var(--text3)">—</td><td>4</td><td><span class="badge b-warn">Trial</span></td><td style="display:flex;gap:4px"><button class="btn btn-success" style="padding:3px 8px">Activar</button><button class="btn btn-danger" style="padding:3px 8px">Cancelar</button></td></tr>
+            <tr><td><div class="org-row"><div class="org-icon" style="background:#DC2626">NF</div>Nossas Finanças ONG</div></td><td>ONG</td><td>+258 21 000 004</td><td><span class="badge b-ok">Activa</span></td><td style="color:var(--gold2);font-weight:600">15.000 MZN</td><td>6</td><td><span class="badge b-ok">Online</span></td><td style="display:flex;gap:4px"><button class="btn btn-outline" style="padding:3px 8px">Editar</button><button class="btn btn-danger" style="padding:3px 8px">Suspender</button></td></tr>
+            <tr><td><div class="org-row"><div class="org-icon" style="background:#0891B2">RG</div>Rede de Ganho Sul</div></td><td>Cooperativa</td><td>+258 21 000 005</td><td><span class="badge b-danger">Suspensa</span></td><td style="color:var(--gold2);font-weight:600">15.000 MZN</td><td>3</td><td><span class="badge b-danger">Bloqueada</span></td><td style="display:flex;gap:4px"><button class="btn btn-success" style="padding:3px 8px">Reactivar</button><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LICENÇAS -->
+    <div class="page" id="pg-licencas">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Gestão de Licenças — Pagamento Único</div></div>
+        <div class="metric-row">
+          <div class="metric-box"><div class="mn" style="color:var(--gold2)">342.000</div><div class="ml">MZN Total Arrecadado</div></div>
+          <div class="metric-box"><div class="mn" style="color:var(--success)">21</div><div class="ml">Licenças Activas</div></div>
+          <div class="metric-box"><div class="mn" style="color:var(--warn)">2</div><div class="ml">Em Período Trial</div></div>
+        </div>
+        <table>
+          <thead><tr><th>Licença Nº</th><th>Instituição</th><th>Data Compra</th><th>Valor</th><th>Método Pgto</th><th>Período Trial</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--gold2);font-weight:600">#LIC-0023</td><td>Fina Dinheiro Lda.</td><td>01 Fev 2025</td><td style="font-weight:600">15.000 MZN</td><td><span class="badge b-info">Transferência</span></td><td>—</td><td><span class="badge b-ok">Paga</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+            <tr><td style="color:var(--gold2);font-weight:600">#LIC-0022</td><td>Caixa Mútua Maputo</td><td>15 Jan 2025</td><td style="font-weight:600">15.000 MZN</td><td><span class="badge b-info">M-Pesa</span></td><td>—</td><td><span class="badge b-ok">Paga</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+            <tr><td style="color:var(--gold2);font-weight:600">#LIC-0021</td><td>Assoc. Solidária Beira</td><td>20 Mai 2025</td><td style="color:var(--text3)">Pendente</td><td>—</td><td style="color:var(--warn)">Expira em 17 dias</td><td><span class="badge b-warn">Trial</span></td><td><button class="btn btn-success" style="padding:3px 8px">Activar</button></td></tr>
+            <tr><td style="color:var(--gold2);font-weight:600">#LIC-0019</td><td>Rede de Ganho Sul</td><td>10 Dez 2024</td><td style="font-weight:600">15.000 MZN</td><td><span class="badge b-info">Transferência</span></td><td>—</td><td><span class="badge b-danger">Suspensa</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TODOS OS USERS -->
+    <div class="page" id="pg-usuarios">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Todos os Utilizadores (147)</div>
+          <input class="fi" placeholder="Pesquisar..." style="width:180px;padding:5px 10px">
+        </div>
+        <table>
+          <thead><tr><th>Utilizador</th><th>Instituição</th><th>Função</th><th>Último Login</th><th>Logins (30d)</th><th>Estado</th><th>Acções</th></tr></thead>
+          <tbody>
+            <tr><td>Ana Machava</td><td>Caixa Mútua Maputo</td><td><span class="badge b-info">Admin</span></td><td>Hoje 09:14</td><td>22</td><td><span class="badge b-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Gerir</button></td></tr>
+            <tr><td>Carlos Moiane</td><td>Caixa Mútua Maputo</td><td><span class="badge b-gray">Gestor</span></td><td>Hoje 08:30</td><td>19</td><td><span class="badge b-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Gerir</button></td></tr>
+            <tr><td>Paulo Cossa</td><td>Fina Dinheiro Lda.</td><td><span class="badge b-info">Admin</span></td><td>Ontem 16:00</td><td>15</td><td><span class="badge b-ok">Activo</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Gerir</button></td></tr>
+            <tr><td>Inês Tembe</td><td>Rede de Ganho Sul</td><td><span class="badge b-info">Admin</span></td><td>Há 3 dias</td><td>2</td><td><span class="badge b-danger">Bloqueado</span></td><td><button class="btn btn-success" style="padding:3px 8px">Desbloquear</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SUPORTE -->
+    <div class="page" id="pg-suporte">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Tickets de Suporte</div><button class="btn btn-outline">Exportar</button></div>
+        <table>
+          <thead><tr><th>Ticket</th><th>Instituição</th><th>Assunto</th><th>Prioridade</th><th>Aberto em</th><th>Estado</th><th></th></tr></thead>
+          <tbody>
+            <tr><td style="color:var(--gold2)">#TKT-031</td><td>Assoc. Solidária Beira</td><td>Erro ao registar pagamento</td><td><span class="badge b-danger">Urgente</span></td><td>Hoje 10:22</td><td><span class="badge b-warn">Aberto</span></td><td><button class="btn btn-primary" style="padding:3px 8px">Responder</button></td></tr>
+            <tr><td style="color:var(--gold2)">#TKT-030</td><td>Fina Dinheiro Lda.</td><td>Como gerar relatório PDF?</td><td><span class="badge b-info">Normal</span></td><td>Ontem 14:30</td><td><span class="badge b-warn">Aberto</span></td><td><button class="btn btn-primary" style="padding:3px 8px">Responder</button></td></tr>
+            <tr><td style="color:var(--gold2)">#TKT-029</td><td>Caixa Mútua Maputo</td><td>Adicionar novo utilizador</td><td><span class="badge b-gray">Baixa</span></td><td>12 Jun 2025</td><td><span class="badge b-ok">Resolvido</span></td><td><button class="btn btn-outline" style="padding:3px 8px">Ver</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- FINANCEIRO -->
+    <div class="page" id="pg-financeiro">
+      <div class="kpi-grid" style="grid-template-columns:repeat(3,1fr)">
+        <div class="kpi" style="border-top:2px solid var(--gold)"><div class="kpi-label">Total Arrecadado</div><div class="kpi-val" style="color:var(--gold2)">342.000 MZN</div><div class="kpi-sub">23 licenças × 15.000 MZN</div></div>
+        <div class="kpi" style="border-top:2px solid var(--success)"><div class="kpi-label">Recebido este mês</div><div class="kpi-val" style="color:#4ADE80">30.000 MZN</div><div class="kpi-sub">2 licenças em Junho</div></div>
+        <div class="kpi" style="border-top:2px solid var(--warn)"><div class="kpi-label">Trials Pendentes</div><div class="kpi-val" style="color:#FCD34D">2</div><div class="kpi-sub">Potencial: 30.000 MZN</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:12px">Histórico de Pagamentos de Licenças</div>
+        <table>
+          <thead><tr><th>Data</th><th>Instituição</th><th>Valor</th><th>Método</th><th>Referência</th></tr></thead>
+          <tbody>
+            <tr><td>01 Fev 2025</td><td>Fina Dinheiro Lda.</td><td style="color:var(--success);font-weight:600">15.000 MZN</td><td>Transferência BCI</td><td style="color:var(--text3)">TRF-20250201-FD</td></tr>
+            <tr><td>15 Jan 2025</td><td>Caixa Mútua Maputo</td><td style="color:var(--success);font-weight:600">15.000 MZN</td><td>M-Pesa</td><td style="color:var(--text3)">MP-20250115-CM</td></tr>
+            <tr><td>10 Dez 2024</td><td>Rede de Ganho Sul</td><td style="color:var(--success);font-weight:600">15.000 MZN</td><td>Transferência Millennium</td><td style="color:var(--text3)">TRF-20241210-RG</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SISTEMA -->
+    <div class="page" id="pg-sistema">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Estado do Servidor</div>
+          <div style="font-size:13px">
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">CPU</span><span style="color:var(--success)">23% <i class="ti ti-check"></i></span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">Memória RAM</span><span style="color:var(--success)">41% <i class="ti ti-check"></i></span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">Armazenamento</span><span style="color:var(--warn)">68% <i class="ti ti-alert-triangle"></i></span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)"><span style="color:var(--text2)">Uptime</span><span style="color:var(--success)">99.98%</span></div>
+            <div style="display:flex;justify-content:space-between;padding:8px 0"><span style="color:var(--text2)">Versão</span><span style="color:var(--text)">v1.0.0</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:12px">Configurações Globais</div>
+          <div class="form-grid">
+            <div class="fg"><label class="fl">Preço Licença (MZN)</label><input class="fi" value="15.000"></div>
+            <div class="fg"><label class="fl">Dias de Trial</label><input class="fi" value="30"></div>
+            <div class="fg"><label class="fl">Max. Users por Licença</label><input class="fi" value="Ilimitado"></div>
+            <div class="fg"><label class="fl">Email de Suporte</label><input class="fi" value="suporte@phakiti.mz"></div>
+          </div>
+          <button class="btn btn-gold" style="margin-top:12px">Guardar Configurações</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const titles = {
+    visao:'Visão Geral', clientes:'Gestão de Instituições', licencas:'Gestão de Licenças',
+    usuarios:'Todos os Utilizadores', suporte:'Suporte Técnico',
+    financeiro:'Relatório Financeiro', sistema:'Estado do Sistema'
+  };
+  function go(p, el) {
+    document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+    document.getElementById('pg-' + p).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    if (el) el.classList.add('active');
+    document.getElementById('saTitle').textContent = titles[p] || p;
+  }
+</script>
+</body>
+</html>

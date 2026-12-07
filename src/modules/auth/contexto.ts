@@ -1,0 +1,30 @@
+import React from 'react'
+import type { Session } from '@supabase/supabase-js'
+import type { Dispositivo, EstadoDispositivo, Instituicao, Licenca, Perfil } from '@/lib/tipos'
+
+export interface EstadoAuth {
+  carregando: boolean
+  sessao: Session | null
+  perfil: Perfil | null
+  instituicao: Instituicao | null
+  licenca: Licenca | null
+  permissoes: Set<string>
+  /** Dispositivo ligado à sessão actual (via sessoes_dispositivo) */
+  dispositivo: Pick<Dispositivo, 'id' | 'nome' | 'tipo' | 'estado'> | null
+  estadoDispositivo: EstadoDispositivo | 'nao_registado'
+  erro: string | null
+}
+
+export interface ContextoAuth extends EstadoAuth {
+  tem: (permissao: string) => boolean
+  recarregar: () => Promise<void>
+  sair: () => Promise<void>
+}
+
+export const AuthContext = React.createContext<ContextoAuth | null>(null)
+
+export function useAuth(): ContextoAuth {
+  const ctx = React.useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth tem de ser usado dentro de <AuthProvider />')
+  return ctx
+}
