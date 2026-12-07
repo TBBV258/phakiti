@@ -18,6 +18,7 @@ import ConfiguracoesPage from '@/modules/configuracoes/ConfiguracoesPage'
 import ClientesPage from '@/modules/clientes/ClientesPage'
 import ClienteFormPage from '@/modules/clientes/ClienteFormPage'
 import ClienteDetalhePage from '@/modules/clientes/ClienteDetalhePage'
+import ImportarClientesPage from '@/modules/clientes/ImportarClientesPage'
 import GruposPage from '@/modules/grupos/GruposPage'
 import GrupoFormPage from '@/modules/grupos/GrupoFormPage'
 import GrupoDetalhePage from '@/modules/grupos/GrupoDetalhePage'
@@ -83,6 +84,7 @@ export default function App() {
               {/* Clientes e grupos (Fase 2) */}
               <Route path="clientes" element={<RotaProtegida permissao="clientes.ler"><ClientesPage /></RotaProtegida>} />
               <Route path="clientes/novo" element={<RotaProtegida permissao="clientes.criar"><ClienteFormPage /></RotaProtegida>} />
+              <Route path="clientes/importar" element={<RotaProtegida permissao="clientes.criar"><ImportarClientesPage /></RotaProtegida>} />
               <Route path="clientes/:id" element={<RotaProtegida permissao="clientes.ler"><ClienteDetalhePage /></RotaProtegida>} />
               <Route path="clientes/:id/editar" element={<RotaProtegida permissao="clientes.editar"><ClienteFormPage /></RotaProtegida>} />
               <Route path="grupos" element={<RotaProtegida permissao="clientes.ler"><GruposPage /></RotaProtegida>} />

@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Plus, Search, Users } from 'lucide-react'
+import { FileSpreadsheet, Plus, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -29,6 +29,14 @@ export default function ClientesPage() {
             Grupos solidários
           </Link>
         </Button>
+        {tem('clientes.criar') && (
+          <Button variant="outline" asChild>
+            <Link to="/app/clientes/importar">
+              <FileSpreadsheet size={16} className="mr-2" />
+              Importar Excel
+            </Link>
+          </Button>
+        )}
         {tem('clientes.criar') && (
           <Button asChild>
             <Link to="/app/clientes/novo">
