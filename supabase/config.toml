@@ -16,7 +16,7 @@ major_version = 15
 [auth]
 enabled = true
 site_url = "http://localhost:5173"
-additional_redirect_urls = ["https://localhost:5173", "http://localhost:5173/nova-palavra-passe"]
+additional_redirect_urls = ["http://localhost:5173/**", "https://tbbv258.github.io/phakiti/**"]
 jwt_expiry = 3600
 enable_signup = true
 
@@ -32,3 +32,25 @@ verify_jwt = true
 [storage]
 enabled = true
 file_size_limit = "50MiB"
+
+# Modelos de email em português (para o projecto alojado, colar o mesmo HTML em
+# Dashboard → Authentication → Email Templates)
+[auth.email.template.confirmation]
+subject = "Confirme o seu email — Phakiti"
+content_path = "./supabase/templates/confirmacao.html"
+
+[auth.email.template.recovery]
+subject = "Redefinir a palavra-passe — Phakiti"
+content_path = "./supabase/templates/recuperacao.html"
+
+[auth.email.template.email_change]
+subject = "Confirme o novo email — Phakiti"
+content_path = "./supabase/templates/alteracao_email.html"
+
+[auth.email.template.invite]
+subject = "Convite para o Phakiti"
+content_path = "./supabase/templates/convite.html"
+
+[auth.email.template.magic_link]
+subject = "O seu link de acesso — Phakiti"
+content_path = "./supabase/templates/link_acesso.html"

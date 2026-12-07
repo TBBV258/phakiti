@@ -342,6 +342,10 @@ const Rodape = () => (
       <p className="text-xs text-white/40 text-center">
         Plataforma SaaS para operadores de microcrédito em Moçambique. Não constitui aconselhamento jurídico.
       </p>
+      <p className="flex gap-4 text-xs">
+        <Link to="/termos" className="text-white/60 hover:text-white">Termos e Condições</Link>
+        <Link to="/privacidade" className="text-white/60 hover:text-white">Política de Privacidade</Link>
+      </p>
     </div>
   </footer>
 )

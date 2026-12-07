@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from './contexto'
 import { traduzirErro } from './erros'
 import { Alerta, AuthLayout, Campo, EcraCarregamento } from './componentes'
+import { VERSAO_LEGAL } from '@/pages/legal/constantes'
 
 // Registo curto: só a conta. Os dados obrigatórios da instituição (NUIT, registo no BM,
 // contactos e morada) são preenchidos dentro da app no primeiro login (/boas-vindas).
@@ -64,7 +65,13 @@ export default function RegistarPage() {
       password: d.palavraPasse,
       options: {
         emailRedirectTo: `${window.location.origin}${import.meta.env.BASE_URL}boas-vindas`,
-        data: { nome: d.nome, nome_instituicao: d.nomeInstituicao },
+        // a versão dos termos aceite fica registada na conta
+        data: {
+          nome: d.nome,
+          nome_instituicao: d.nomeInstituicao,
+          termos_versao: VERSAO_LEGAL,
+          termos_aceites_em: new Date().toISOString(),
+        },
       },
     })
     if (error) return setErro(traduzirErro(error))
@@ -138,8 +145,15 @@ export default function RegistarPage() {
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" className="mt-1" {...register('aceito')} />
           <span>
-            Li e aceito os Termos e Condições e a Política de Privacidade do Phakiti.
-            {/* TODO(confirmar): páginas de termos e privacidade com jurista */}
+            Li e aceito os{' '}
+            <Link to="/termos" target="_blank" rel="noopener" className="text-primary underline-offset-2 hover:underline">
+              Termos e Condições
+            </Link>{' '}
+            e a{' '}
+            <Link to="/privacidade" target="_blank" rel="noopener" className="text-primary underline-offset-2 hover:underline">
+              Política de Privacidade
+            </Link>{' '}
+            do Phakiti.
           </span>
         </label>
         {formState.errors.aceito && <p className="text-xs text-destructive">{formState.errors.aceito.message}</p>}
