@@ -5,14 +5,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
+import { SimboloPhakiti } from '@/components/marca'
 
 export function Logo({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn('flex items-center gap-2', className)}>
-      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
-        <span className="text-white font-bold text-sm">P</span>
-      </div>
-      <span className="text-xl font-semibold">Phakiti</span>
+      <SimboloPhakiti className="h-9 w-9" />
+      <span className="text-xl font-bold tracking-wide text-[#2f4b4d] dark:text-foreground">PHAKITI</span>
     </Link>
   )
 }

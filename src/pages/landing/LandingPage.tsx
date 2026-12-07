@@ -12,6 +12,7 @@ import {
   BarChart3,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { SimboloPhakiti } from '@/components/marca'
 
 // Componente de Navegação
 const Navegacao = React.memo(() => {
@@ -23,10 +24,8 @@ const Navegacao = React.memo(() => {
         <div className="flex items-center justify-between">
           {/* Logo */}
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center">
-              <span className="text-white font-bold text-sm">P</span>
-            </div>
-            <span className="text-xl font-semibold text-white">Phakiti</span>
+            <SimboloPhakiti fundo className="h-9 w-9" />
+            <span className="text-xl font-bold tracking-wide text-white">PHAKITI</span>
           </div>
 
           {/* Links centrais (desktop) */}
@@ -334,9 +333,7 @@ const Rodape = () => (
   <footer className="border-t border-gray-800/50 py-8 px-6">
     <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
       <div className="flex items-center gap-2">
-        <div className="w-6 h-6 rounded bg-gradient-to-br from-green-400 to-emerald-600 flex items-center justify-center">
-          <span className="text-white font-bold text-xs">P</span>
-        </div>
+        <SimboloPhakiti fundo className="h-7 w-7 rounded-md p-0.5" />
         <span className="text-white/60 text-sm">Phakiti © {new Date().getFullYear()}</span>
       </div>
       <p className="text-xs text-white/40 text-center">

@@ -20,6 +20,7 @@ import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
+import { SimboloPhakiti } from '@/components/marca'
 import { situacaoLicenca } from '@/lib/licenca'
 import { NOMES_PAPEL } from '@/lib/tipos'
 import { useAuth } from '@/modules/auth/contexto'
@@ -80,9 +81,7 @@ function SidebarContent({ aoNavegar }: { aoNavegar?: () => void }) {
   return (
     <div className="flex flex-col h-full px-3">
       <div className="flex items-center gap-2 py-4 px-1">
-        <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center flex-shrink-0">
-          <span className="text-white font-bold text-xs">P</span>
-        </div>
+        <SimboloPhakiti fundo className="h-8 w-8 shrink-0" />
         <div className="min-w-0">
           <p className="font-semibold text-foreground leading-tight">Phakiti</p>
           <p className="text-xs text-muted-foreground truncate">{instituicao?.nome}</p>

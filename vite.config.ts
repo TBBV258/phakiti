@@ -18,7 +18,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.svg', 'icons.svg'],
+      includeAssets: ['favicon-32.png', 'favicon-64.png', 'apple-touch-icon.png', 'logo-simbolo.png', 'icons.svg'],
       manifest: {
         name: 'Phakiti — Microcrédito',
         short_name: 'Phakiti',
@@ -27,9 +27,13 @@ export default defineConfig({
         start_url: `${base}app`,
         scope: base,
         display: 'standalone',
-        background_color: '#0a0a0a',
-        theme_color: '#0a0a0a',
-        icons: [{ src: 'favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        background_color: '#ffffff',
+        theme_color: '#2f4b4d',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'pwa-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,jpg,png,woff2}'],
