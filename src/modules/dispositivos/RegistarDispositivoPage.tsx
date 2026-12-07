@@ -60,7 +60,7 @@ export default function RegistarDispositivoPage() {
 
   if (auth.carregando) return <EcraCarregamento />
   if (!auth.sessao) return <Navigate to="/login" replace />
-  if (!auth.perfil) return <Navigate to="/registar" replace />
+  if (!auth.perfil) return <Navigate to="/boas-vindas" replace />
   if (auth.estadoDispositivo === 'activo' && !aEnviar) return <Navigate to={destino} replace />
   if (verificandoChave) return <EcraCarregamento texto="A verificar este dispositivo…" />
 

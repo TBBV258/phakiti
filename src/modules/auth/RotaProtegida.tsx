@@ -25,7 +25,7 @@ export function RotaProtegida({ children, exigeDispositivo = true, papeis, permi
 
   if (auth.carregando) return <EcraCarregamento />
   if (!auth.sessao) return <Navigate to="/login" replace state={{ de: location.pathname }} />
-  if (!auth.perfil) return <Navigate to="/registar" replace />
+  if (!auth.perfil) return <Navigate to="/boas-vindas" replace />
 
   if (!auth.perfil.activo || auth.instituicao?.estado === 'suspensa' || auth.instituicao?.estado === 'encerrada') {
     return (

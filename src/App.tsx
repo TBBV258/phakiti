@@ -10,6 +10,7 @@ import RegistarPage from '@/modules/auth/RegistarPage'
 import RecuperarPage from '@/modules/auth/RecuperarPage'
 import NovaPalavraPassePage from '@/modules/auth/NovaPalavraPassePage'
 import RegistarDispositivoPage from '@/modules/dispositivos/RegistarDispositivoPage'
+import BoasVindasPage from '@/modules/onboarding/BoasVindasPage'
 import ContaPage from '@/modules/conta/ContaPage'
 import ConfiguracoesPage from '@/modules/configuracoes/ConfiguracoesPage'
 import ClientesPage from '@/modules/clientes/ClientesPage'
@@ -64,6 +65,8 @@ export default function App() {
             {/* Autenticação (Fase 1) */}
             <Route path="/login" element={<LoginPage />} />
             <Route path="/registar" element={<RegistarPage />} />
+            {/* Primeiro acesso: dados obrigatórios da instituição */}
+            <Route path="/boas-vindas" element={<BoasVindasPage />} />
             <Route path="/recuperar" element={<RecuperarPage />} />
             <Route path="/nova-palavra-passe" element={<NovaPalavraPassePage />} />
             <Route path="/dispositivo" element={<RegistarDispositivoPage />} />
