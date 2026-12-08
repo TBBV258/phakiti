@@ -7,7 +7,7 @@ export const TAMANHO_MAXIMO = 10 * 1024 * 1024 // 10 MB (igual ao limite do buck
 export const TIPOS_ACEITES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
 export const ACCEPT_INPUT = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp'
 
-export type PastaDocumentos = 'clientes' | 'grupos'
+export type PastaDocumentos = 'clientes' | 'grupos' | 'garantias'
 
 export function validarFicheiro(f: File): string | null {
   if (!TIPOS_ACEITES.includes(f.type)) return 'Formato não aceite. Use PDF, JPG, PNG ou WEBP.'

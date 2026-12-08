@@ -1,0 +1,160 @@
+import { useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { CheckCircle2, FileWarning, Landmark, ShieldCheck } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { useAuth } from '@/modules/auth/contexto'
+import { abrirFicheiro } from '@/lib/documentos'
+import { formatMZN, Decimal } from '@/lib/money'
+import {
+  useAprovacoes,
+  useDesembolsar,
+  useEmprestimo,
+  useGarantias,
+  useGuardarGarantia,
+  usePrestarAprovacao,
+  usePrestacoes,
+} from './api'
+import { NOMES_ESTADO_EMPRESTIMO, NOMES_METODO, type TipoGarantia } from './tipos'
+
+export default function EmprestimoDetalhePage() {
+  const { id = '' } = useParams()
+  const { instituicao, tem } = useAuth()
+  const { data: emprestimo } = useEmprestimo(id)
+  const { data: prestacoes = [] } = usePrestacoes(id)
+  const { data: aprovacoes = [] } = useAprovacoes(id)
+  const { data: garantias = [] } = useGarantias(id)
+  const decidir = usePrestarAprovacao()
+  const desembolsar = useDesembolsar()
+  const guardarGarantia = useGuardarGarantia(instituicao?.id ?? '', id)
+  const [observacoes, setObservacoes] = useState('')
+  const [mostrarGarantia, setMostrarGarantia] = useState(false)
+  const [tipo, setTipo] = useState<TipoGarantia>('pessoal')
+  const [descricao, setDescricao] = useState('')
+  const [valor, setValor] = useState('')
+  const [referencia, setReferencia] = useState('')
+  const [estadoGarantia, setEstadoGarantia] = useState<'registada' | 'pendente'>('pendente')
+  const [ficheiro, setFicheiro] = useState<File | null>(null)
+  const [erro, setErro] = useState('')
+
+  if (!emprestimo) return <p className="text-sm text-muted-foreground">A carregar empréstimo…</p>
+
+  async function decidirPedido(decisao: 'aprovado' | 'rejeitado') {
+    setErro('')
+    try { await decidir.mutateAsync({ id, decisao, observacoes }) }
+    catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível guardar a decisão.') }
+  }
+
+  async function adicionarGarantia() {
+    setErro('')
+    try {
+      await guardarGarantia.mutateAsync({
+        tipo, descricao: descricao.trim(), valor_estimado: valor.trim() ? valor : null,
+        registo_referencia: referencia.trim() || null, estado: estadoGarantia, ficheiro,
+      })
+      setMostrarGarantia(false)
+      setDescricao('')
+      setValor('')
+      setReferencia('')
+      setFicheiro(null)
+    } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível guardar a garantia.') }
+  }
+
+  async function executarDesembolso() {
+    setErro('')
+    try { await desembolsar.mutateAsync(id) }
+    catch (e) { setErro(e instanceof Error ? e.message : 'Desembolso bloqueado.') }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted-foreground">{emprestimo.numero ?? 'Pedido pendente de número'}</p>
+          <h1 className="font-display text-2xl font-bold">{emprestimo.cliente?.nome ?? emprestimo.grupo?.nome}</h1>
+        </div>
+        <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold">{NOMES_ESTADO_EMPRESTIMO[emprestimo.estado]}</span>
+      </div>
+
+      {erro && <p className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{erro}</p>}
+
+      <div className="grid gap-4 md:grid-cols-4">
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Produto</p><p className="mt-1 font-semibold">{emprestimo.produto?.nome}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Montante</p><p className="mt-1 font-bold text-primary">{formatMZN(new Decimal(String(emprestimo.valor_principal)))}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Método</p><p className="mt-1 font-semibold">{NOMES_METODO[emprestimo.metodo_amortizacao]}</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Prazo</p><p className="mt-1 font-semibold">{emprestimo.prazo_prestacoes} prestações</p></Card>
+      </div>
+
+      {(emprestimo.estado === 'pedido' || emprestimo.estado === 'em_analise') && tem('emprestimos.aprovar') && (
+        <Card className="p-5">
+          <h2 className="flex items-center gap-2 font-semibold"><Landmark size={18} /> Decisão de alçada</h2>
+          <div className="mt-3"><Label>Observações</Label><Input value={observacoes} onChange={(e) => setObservacoes(e.target.value)} /></div>
+          <div className="mt-3 flex gap-2">
+            <Button onClick={() => void decidirPedido('aprovado')} disabled={decidir.isPending}><CheckCircle2 size={16} /> Aprovar</Button>
+            <Button variant="destructive" onClick={() => void decidirPedido('rejeitado')} disabled={decidir.isPending}>Rejeitar</Button>
+          </div>
+        </Card>
+      )}
+
+      {emprestimo.estado === 'aprovado' && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold"><ShieldCheck size={18} /> Pronto para desembolso</h2>
+            <p className="text-sm text-muted-foreground">O servidor bloqueia documentos em falta e garantias pendentes.</p>
+          </div>
+          {tem('emprestimos.editar') && <Button onClick={() => void executarDesembolso()} disabled={desembolsar.isPending}>
+            {desembolsar.isPending ? 'A desembolsar…' : 'Desembolsar'}
+          </Button>}
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Garantias</h2>
+            {tem('emprestimos.editar') && <Button variant="outline" size="sm" onClick={() => setMostrarGarantia(true)}>Adicionar</Button>}
+          </div>
+          {mostrarGarantia && (
+            <div className="mt-4 grid gap-3 rounded-md border p-3">
+              <div><Label>Tipo</Label><select className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={tipo} onChange={(e) => setTipo(e.target.value as TipoGarantia)}>
+                <option value="pessoal">Pessoal</option><option value="solidaria">Solidária</option><option value="fiador">Fiador</option><option value="veiculo">Veículo</option><option value="equipamento">Equipamento</option><option value="imovel">Imóvel</option><option value="processo_notarial">Processo notarial</option><option value="outro">Outro</option>
+              </select></div>
+              <div><Label>Descrição</Label><Input value={descricao} onChange={(e) => setDescricao(e.target.value)} /></div>
+              <div><Label>Valor estimado</Label><Input value={valor} onChange={(e) => setValor(e.target.value)} /></div>
+              <div><Label>Referência de registo</Label><Input value={referencia} onChange={(e) => setReferencia(e.target.value)} /></div>
+              <label className="text-sm"><input type="checkbox" checked={estadoGarantia === 'registada'} onChange={(e) => setEstadoGarantia(e.target.checked ? 'registada' : 'pendente')} /> Garantia registada</label>
+              <div><Label>Processo notarial/documento</Label><Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} /></div>
+              <div className="flex gap-2"><Button size="sm" onClick={() => void adicionarGarantia()} disabled={guardarGarantia.isPending || !descricao.trim()}>{guardarGarantia.isPending ? 'A guardar…' : 'Guardar'}</Button><Button size="sm" variant="outline" onClick={() => setMostrarGarantia(false)}>Cancelar</Button></div>
+            </div>
+          )}
+          <div className="mt-3 space-y-2">
+            {garantias.map((g) => <div key={g.id} className="flex items-center justify-between gap-3 rounded-md border p-3">
+              <div><p className="font-semibold">{g.descricao}</p><p className="text-xs text-muted-foreground">{g.tipo} · {g.estado}</p></div>
+              {g.ficheiro_path && <Button variant="outline" size="sm" onClick={() => void abrirFicheiro(g.ficheiro_path!)}>Abrir</Button>}
+            </div>)}
+            {garantias.length === 0 && <p className="text-sm text-muted-foreground">Sem garantias registadas.</p>}
+          </div>
+        </Card>
+
+        <Card className="p-5">
+          <h2 className="flex items-center gap-2 font-semibold"><FileWarning size={18} /> Aprovações</h2>
+          <div className="mt-3 space-y-2">{aprovacoes.map((a) => (
+            <div key={a.id} className="rounded-md border p-3"><p className="font-semibold">{a.estado}</p>{a.observacoes && <p className="text-sm text-muted-foreground">{a.observacoes}</p>}</div>
+          ))}{aprovacoes.length === 0 && <p className="text-sm text-muted-foreground">Sem decisões registadas.</p>}</div>
+        </Card>
+      </div>
+
+      {prestacoes.length > 0 && (
+        <Card className="p-5">
+          <h2 className="font-semibold">Plano de prestações</h2>
+          <div className="mt-3 max-h-96 overflow-auto">
+            <table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">N.º</th><th className="p-2">Vencimento</th><th className="p-2 text-right">Capital</th><th className="p-2 text-right">Juros</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Saldo</th></tr></thead>
+              <tbody>{prestacoes.map((p) => <tr key={p.id} className="border-b border-border/60"><td className="p-2">{p.numero}</td><td className="p-2">{p.data_vencimento}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.capital)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.juros)))}</td><td className="p-2 text-right font-semibold">{formatMZN(new Decimal(String(p.total)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.saldo)))}</td></tr>)}</tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+    </div>
+  )
+}

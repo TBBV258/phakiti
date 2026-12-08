@@ -23,6 +23,10 @@ import ImportarClientesPage from '@/modules/clientes/ImportarClientesPage'
 import GruposPage from '@/modules/grupos/GruposPage'
 import GrupoFormPage from '@/modules/grupos/GrupoFormPage'
 import GrupoDetalhePage from '@/modules/grupos/GrupoDetalhePage'
+import EmprestimosPage from '@/modules/emprestimos/EmprestimosPage'
+import SimuladorPage from '@/modules/emprestimos/SimuladorPage'
+import EmprestimoDetalhePage from '@/modules/emprestimos/EmprestimoDetalhePage'
+import ProdutosPage from '@/modules/emprestimos/ProdutosPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,7 +97,11 @@ export default function App() {
               <Route path="grupos/novo" element={<RotaProtegida permissao="clientes.criar"><GrupoFormPage /></RotaProtegida>} />
               <Route path="grupos/:id" element={<RotaProtegida permissao="clientes.ler"><GrupoDetalhePage /></RotaProtegida>} />
               <Route path="grupos/:id/editar" element={<RotaProtegida permissao="clientes.editar"><GrupoFormPage /></RotaProtegida>} />
-              <Route path="emprestimos" element={<EmDesenvolvimento nome="Módulo de Empréstimos — Fase 3" />} />
+              {/* Crédito (Fase 3) */}
+              <Route path="emprestimos" element={<RotaProtegida permissao="emprestimos.ler"><EmprestimosPage /></RotaProtegida>} />
+              <Route path="emprestimos/simulador" element={<RotaProtegida permissao="emprestimos.criar"><SimuladorPage /></RotaProtegida>} />
+              <Route path="emprestimos/produtos" element={<RotaProtegida permissao="emprestimos.editar"><ProdutosPage /></RotaProtegida>} />
+              <Route path="emprestimos/:id" element={<RotaProtegida permissao="emprestimos.ler"><EmprestimoDetalhePage /></RotaProtegida>} />
               <Route path="pagamentos" element={<EmDesenvolvimento nome="Módulo de Pagamentos — Fase 4" />} />
               <Route path="cobranca" element={<EmDesenvolvimento nome="Módulo de Cobrança — Fase 5" />} />
               <Route path="reclamacoes" element={<EmDesenvolvimento nome="Módulo de Reclamações — Fase 6" />} />

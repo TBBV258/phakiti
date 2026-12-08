@@ -136,6 +136,9 @@ export function calcularPrice(
   periodicidade: Periodicidade
 ): PlanoAmortizacao {
   const diasPeriodo = diasPorPeriodicidade(periodicidade)
+  if (taxaMensal.isZero()) {
+    return calcularFlat(capital, taxaMensal, nrPrestacoes, dataInicio, periodicidade)
+  }
   // Fórmula Price: R = PV * i / (1 - (1+i)^-n)
   const i = taxaMensal
   const potencia = i.plus(1).pow(-nrPrestacoes)
