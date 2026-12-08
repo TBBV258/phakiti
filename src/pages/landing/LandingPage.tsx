@@ -2,371 +2,310 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
-  Menu,
-  X,
-  ShieldCheck,
-  TrendingUp,
-  Users,
-  FileText,
-  Smartphone,
   BarChart3,
+  Building2,
+  FileSpreadsheet,
+  FileText,
+  Menu,
+  ShieldCheck,
+  Smartphone,
+  TrendingUp,
+  UserPlus,
+  Users,
+  X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SimboloPhakiti } from '@/components/marca'
+import { AlternarTema } from '@/components/tema'
 
-// Componente de Navegação
-const Navegacao = React.memo(() => {
-  const [menuAberto, setMenuAberto] = React.useState(false)
+const LINKS = [
+  ['#funcionalidades', 'Funcionalidades'],
+  ['#como-funciona', 'Como funciona'],
+  ['#conformidade', 'Conformidade'],
+] as const
 
+function Marca() {
   return (
-    <header className="fixed top-0 w-full z-50 border-b border-gray-800/50 bg-black/80 backdrop-blur-md">
-      <nav className="max-w-7xl mx-auto px-6 py-4">
-        <div className="flex items-center justify-between">
-          {/* Logo */}
-          <div className="flex items-center gap-2">
-            <SimboloPhakiti fundo className="h-9 w-9" />
-            <span className="text-xl font-bold tracking-wide text-white">PHAKITI</span>
-          </div>
+    <a href="#topo" className="flex items-center gap-2">
+      <SimboloPhakiti fundo className="h-9 w-9" />
+      <span className="font-display text-lg font-bold tracking-wide text-marca">PHAKITI</span>
+    </a>
+  )
+}
 
-          {/* Links centrais (desktop) */}
-          <div className="hidden md:flex items-center justify-center gap-8 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            <a href="#funcionalidades" className="text-sm text-white/60 hover:text-white transition-colors">
-              Funcionalidades
+function Navegacao() {
+  const [aberto, setAberto] = React.useState(false)
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur">
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <Marca />
+        <div className="hidden items-center gap-8 md:flex">
+          {LINKS.map(([href, texto]) => (
+            <a key={href} href={href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">
+              {texto}
             </a>
-            <a href="#como-funciona" className="text-sm text-white/60 hover:text-white transition-colors">
-              Como funciona
-            </a>
-            <a href="#conformidade" className="text-sm text-white/60 hover:text-white transition-colors">
-              Conformidade BM
-            </a>
-          </div>
-
-          {/* Botões (desktop) */}
-          <div className="hidden md:flex items-center gap-3">
-            <Link to="/login">
-              <Button variant="ghost" size="sm" className="text-white/80 hover:text-white">
-                Entrar
-              </Button>
-            </Link>
-            <Link to="/registar">
-              <Button
-                size="sm"
-                className="bg-emerald-600 hover:bg-emerald-500 text-white border-0"
-              >
-                Iniciar teste de 45 dias
-              </Button>
-            </Link>
-          </div>
-
-          {/* Botão menu mobile */}
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          <AlternarTema />
+          <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
+            <Link to="/login">Entrar</Link>
+          </Button>
+          <Button size="sm" asChild className="hidden sm:inline-flex">
+            <Link to="/registar">Iniciar teste de 45 dias</Link>
+          </Button>
           <button
             type="button"
-            id="btn-menu-mobile"
-            className="md:hidden text-white"
-            onClick={() => setMenuAberto(!menuAberto)}
-            aria-label="Abrir menu"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border sm:hidden"
+            onClick={() => setAberto((v) => !v)}
+            aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={aberto}
           >
-            {menuAberto ? <X size={24} /> : <Menu size={24} />}
+            {aberto ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </nav>
-
-      {/* Menu mobile */}
-      {menuAberto && (
-        <div
-          id="menu-mobile"
-          className="md:hidden bg-black/95 backdrop-blur-md border-t border-gray-800/50"
-          style={{ animation: 'slideDown 0.3s ease-out' }}
-        >
-          <div className="px-6 py-4 flex flex-col gap-4">
-            <a href="#funcionalidades" className="text-sm text-white/60 hover:text-white transition-colors py-2" onClick={() => setMenuAberto(false)}>Funcionalidades</a>
-            <a href="#como-funciona" className="text-sm text-white/60 hover:text-white transition-colors py-2" onClick={() => setMenuAberto(false)}>Como funciona</a>
-            <a href="#conformidade" className="text-sm text-white/60 hover:text-white transition-colors py-2" onClick={() => setMenuAberto(false)}>Conformidade BM</a>
-            <div className="flex flex-col gap-2 pt-4 border-t border-gray-800/50">
-              <Link to="/login" onClick={() => setMenuAberto(false)}>
-                <Button variant="ghost" size="sm" className="w-full text-white/80">Entrar</Button>
-              </Link>
-              <Link to="/registar" onClick={() => setMenuAberto(false)}>
-                <Button size="sm" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white border-0">
-                  Iniciar teste de 45 dias
-                </Button>
-              </Link>
-            </div>
+      {aberto && (
+        <div className="border-t border-border bg-card px-4 py-4 sm:hidden">
+          <div className="flex flex-col gap-1">
+            {LINKS.map(([href, texto]) => (
+              <a key={href} href={href} onClick={() => setAberto(false)} className="rounded-md px-2 py-2 text-sm font-medium hover:bg-muted">
+                {texto}
+              </a>
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3">
+            <Button variant="outline" asChild>
+              <Link to="/login">Entrar</Link>
+            </Button>
+            <Button asChild>
+              <Link to="/registar">Teste 45 dias</Link>
+            </Button>
           </div>
         </div>
       )}
     </header>
   )
-})
-Navegacao.displayName = 'Navegacao'
+}
 
-// Hero
-const Hero = React.memo(() => (
-  <section
-    className="relative min-h-screen flex flex-col items-center justify-start px-6 pt-28 pb-20"
-    style={{ animation: 'fadeIn 0.6s ease-out' }}
-  >
-    {/* Badge de novidade */}
-    <aside className="mb-8 inline-flex flex-wrap items-center justify-center gap-2 px-4 py-2 rounded-full border border-emerald-700/50 bg-emerald-900/20 backdrop-blur-sm max-w-full">
-      <span className="text-xs text-emerald-400 text-center whitespace-nowrap">
-        Plataforma certificada para operadores de microcrédito em Moçambique
-      </span>
-      <a
-        href="#conformidade"
-        className="flex items-center gap-1 text-xs text-emerald-300 hover:text-white transition-all active:scale-95 whitespace-nowrap"
-        aria-label="Saber mais sobre conformidade legal"
-      >
-        Saber mais
-        <ArrowRight size={12} />
-      </a>
-    </aside>
-
-    {/* Título principal */}
-    <h1
-      className="text-4xl md:text-5xl lg:text-6xl font-semibold text-center max-w-4xl leading-tight mb-6"
-      style={{
-        background: 'linear-gradient(to bottom, #ffffff, #ffffff, rgba(255,255,255,0.55))',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        backgroundClip: 'text',
-        letterSpacing: '-0.03em',
-      }}
-    >
-      Gestão de microcrédito<br />feita para Moçambique
-    </h1>
-
-    {/* Subtítulo */}
-    <p className="text-sm md:text-base text-center max-w-2xl mb-10 text-white/60">
-      Plataforma SaaS completa para operadores de microcrédito registados no Banco de Moçambique.
-      <br />
-      Conforme com o Aviso 8 e 9/GBM/2020. Funciona online e offline.
-    </p>
-
-    {/* CTAs */}
-    <div className="flex flex-col sm:flex-row items-center gap-4 relative z-10 mb-16">
-      <Link to="/registar" id="cta-trial">
-        <Button
-          size="lg"
-          className="rounded-lg bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600/70 text-white border-0 hover:scale-105 active:scale-95 transition-transform shadow-lg shadow-emerald-900/40"
-        >
-          Iniciar teste de 45 dias
-          <ArrowRight size={16} />
-        </Button>
-      </Link>
-      <a href="#demo" id="cta-demo">
-        <Button
-          variant="outline"
-          size="lg"
-          className="rounded-lg border-gray-700 text-white/80 hover:text-white hover:border-gray-500 bg-transparent"
-        >
-          Pedir demonstração
-        </Button>
-      </a>
-    </div>
-
-    {/* Preview do dashboard */}
-    <div className="w-full max-w-5xl relative pb-20">
-      {/* Glow de fundo */}
-      <div
-        className="absolute inset-0 pointer-events-none z-0"
-        aria-hidden="true"
-        style={{
-          background: 'radial-gradient(ellipse at 50% 0%, rgba(16,185,129,0.15) 0%, transparent 70%)',
-        }}
-      />
-      <div className="relative z-10 rounded-xl overflow-hidden border border-gray-800/60 shadow-2xl shadow-black/50">
-        <img
-          src={`${import.meta.env.BASE_URL}dashboard-preview.jpg`}
-          alt="Phakiti — dashboard com carteira de crédito, desembolsos e mapa de atrasos"
-          className="w-full h-auto"
-          loading="eager"
-        />
-      </div>
-    </div>
-  </section>
-))
-Hero.displayName = 'Hero'
-
-// Funcionalidades
-const FUNCIONALIDADES = [
+const PASSOS = [
+  { icone: UserPlus, titulo: 'Crie a conta', texto: 'Nome da instituição, o seu nome, email e palavra-passe. Sem cartão de crédito.' },
   {
-    icon: Users,
-    titulo: 'Gestão de Clientes e Grupos',
-    descricao: 'Cadastro com BI, NUIT, documentos obrigatórios. Grupos solidários com actas e termos de responsabilidade.',
+    icone: Building2,
+    titulo: 'Complete os dados da instituição',
+    texto: 'NUIT, registo no Banco de Moçambique, contactos e morada. Depois, registe o dispositivo.',
   },
   {
-    icon: TrendingUp,
-    titulo: 'Simulador e Planos de Crédito',
-    descricao: 'Métodos flat, saldo devedor e Price. TAN, TAEG e FINC em PDF. Renegociações com histórico completo.',
-  },
-  {
-    icon: FileText,
-    titulo: 'Pagamentos e Comprovativos',
-    descricao: 'Comprovativo obrigatório. Confirmação pelo caixa. Alocação automática mora → juros → capital. Recibos numerados.',
-  },
-  {
-    icon: ShieldCheck,
-    titulo: 'Garantias e Registo Notarial',
-    descricao: 'Hipoteca, penhor, veículo, fiança. Upload da certidão notarial. Alerta antes do desembolso sem garantia.',
-  },
-  {
-    icon: BarChart3,
-    titulo: 'Relatórios e Dashboard KPI',
-    descricao: 'PAR 30/60/90, carteira por classe, mapa de atrasos, extracto do cliente. Exportação PDF e Excel.',
-  },
-  {
-    icon: Smartphone,
-    titulo: 'Offline e Multi-dispositivo',
-    descricao: 'PWA instalável. Funciona sem internet. Sincronização automática. 1 PC, 2 telemóveis e 1 tablet por utilizador.',
+    icone: FileSpreadsheet,
+    titulo: 'Registe os clientes',
+    texto: 'Um a um ou importando a sua lista de Excel, com verificação de BI, NUIT e telefone.',
   },
 ]
 
-const Funcionalidades = React.memo(() => (
-  <section id="funcionalidades" className="py-20 px-6">
-    <div className="max-w-7xl mx-auto">
-      <div className="text-center mb-16">
-        <h2 className="text-3xl md:text-4xl font-semibold text-white mb-4">
-          Tudo o que precisa para gerir microcrédito
-        </h2>
-        <p className="text-white/60 max-w-2xl mx-auto">
-          Desde o pedido até à liquidação, passando pelo livro de reclamações e os relatórios para o Banco de Moçambique.
+function Hero() {
+  return (
+    <section className="border-b border-border bg-card">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_1fr]">
+        <div className="flex flex-col gap-5">
+          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
+            <ShieldCheck size={14} />
+            Para operadores registados no Banco de Moçambique
+          </span>
+          <h1 className="font-display text-4xl font-bold leading-tight tracking-tight text-balance md:text-5xl">
+            Gestão de microcrédito feita para Moçambique
+          </h1>
+          <p className="max-w-xl text-base text-muted-foreground text-pretty">
+            Plataforma SaaS para operadores de microcrédito: clientes, grupos solidários, crédito, pagamentos e cobranças
+            num só lugar, desenhada com base nos Avisos 8, 9 e 10/GBM/2020.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button size="lg" asChild>
+              <Link to="/registar">
+                Iniciar teste de 45 dias
+                <ArrowRight size={16} className="ml-2" />
+              </Link>
+            </Button>
+            <Button size="lg" variant="outline" asChild>
+              <a href="mailto:demo@phakiti.mz">Pedir demonstração</a>
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">45 dias grátis · Sem cartão de crédito · Avisos antes do fim do teste</p>
+        </div>
+
+        <div id="como-funciona" className="scroll-mt-20 rounded-xl border border-border bg-background p-5 sm:p-6">
+          <p className="font-display text-lg font-semibold">Comece em 3 passos</p>
+          <ol className="mt-4 space-y-4">
+            {PASSOS.map((p, i) => (
+              <li key={p.titulo} className="flex gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
+                  <p.icone size={18} />
+                </span>
+                <span>
+                  <span className="block font-semibold">
+                    {i + 1}. {p.titulo}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">{p.texto}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const FUNCIONALIDADES = [
+  {
+    icon: Users,
+    titulo: 'Clientes e grupos solidários',
+    descricao: 'Cadastro com BI, NUIT e documentos obrigatórios. Grupos com acta de constituição e termo de responsabilidade solidária.',
+  },
+  {
+    icon: TrendingUp,
+    titulo: 'Motor de crédito',
+    descricao: 'Simulação em meticais pelos métodos flat, saldo devedor e Price, com TAN, TAEG e plano de amortização.',
+  },
+  {
+    icon: FileText,
+    titulo: 'Pagamentos e comprovativos',
+    descricao: 'Comprovativo obrigatório, confirmação pelo caixa e alocação mora → juros → capital. Recibos numerados.',
+  },
+  {
+    icon: ShieldCheck,
+    titulo: 'Garantias',
+    descricao: 'Hipoteca, penhor, veículo e fiança, com a certidão anexada e alerta antes do desembolso sem garantia.',
+  },
+  {
+    icon: BarChart3,
+    titulo: 'Relatórios e indicadores',
+    descricao: 'PAR 30/60/90, carteira por classe de risco, mapa de atrasos e extracto do cliente em PDF e Excel.',
+  },
+  {
+    icon: Smartphone,
+    titulo: 'PC, tablet e telemóvel',
+    descricao: 'Instalável como aplicação. Até 1 PC, 2 telemóveis e 1 tablet por utilizador, com aprovação de dispositivos.',
+  },
+]
+
+function Funcionalidades() {
+  return (
+    <section id="funcionalidades" className="scroll-mt-16 py-14 md:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="mb-10 max-w-2xl">
+          <h2 className="font-display text-3xl font-bold tracking-tight md:text-4xl">Tudo para gerir o microcrédito</h2>
+          <p className="mt-3 text-muted-foreground">
+            Do pedido à liquidação, passando pelo livro de reclamações e pelos relatórios para o Banco de Moçambique.
+          </p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FUNCIONALIDADES.map((f) => (
+            <article key={f.titulo} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50">
+              <span className="flex h-10 w-10 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
+                <f.icon size={20} />
+              </span>
+              <h3 className="mt-1 text-base font-semibold">{f.titulo}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{f.descricao}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Conformidade() {
+  const itens = [
+    { titulo: 'Livro de reclamações', texto: 'Electrónico, com prazos de 30+10 dias, alertas e relatório mensal para o Banco de Moçambique.' },
+    { titulo: 'Classificação de risco', texto: 'Classes 1 a 5 com limiares configuráveis por instituição, alinhadas com o Aviso 10/GBM/2020.' },
+    { titulo: 'Registo no BM', texto: 'O primeiro acesso pede o número de registo no Banco de Moçambique para activar a instituição.' },
+  ]
+  return (
+    <section id="conformidade" className="scroll-mt-16 border-y border-border bg-muted/60 px-4 py-14 sm:px-6 md:py-20">
+      <div className="mx-auto max-w-5xl">
+        <div className="mb-10 text-center">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
+            <ShieldCheck size={14} />
+            Conformidade legal
+          </span>
+          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight md:text-4xl">Construído sobre a lei moçambicana</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+            Desenhado com base nos Avisos 8, 9 e 10/GBM/2020 do Banco de Moçambique, no Decreto n.º 57/2004 (Regulamento das
+            Microfinanças) e na Lei n.º 20/2020.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {itens.map((i) => (
+            <article key={i.titulo} className="rounded-lg border border-border bg-card p-5">
+              <h3 className="text-base font-semibold">{i.titulo}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{i.texto}</p>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function ChamadaFinal() {
+  return (
+    <section className="px-4 py-14 sm:px-6 md:py-20">
+      <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 rounded-xl border-2 border-primary bg-card p-8 text-center">
+        <h2 className="font-display text-3xl font-bold tracking-tight">Comece já o teste gratuito</h2>
+        <p className="text-muted-foreground">
+          45 dias grátis, sem cartão de crédito. Avisamos com 30, 15, 5, 3 e 1 dia de antecedência.
+        </p>
+        <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
+          <Button size="lg" asChild>
+            <Link to="/registar">
+              Criar conta gratuita
+              <ArrowRight size={16} className="ml-2" />
+            </Link>
+          </Button>
+          <Button size="lg" variant="outline" asChild>
+            <a href="mailto:demo@phakiti.mz">Pedir demonstração</a>
+          </Button>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function Rodape() {
+  return (
+    <footer className="bg-[#1a2c2f] px-4 py-8 text-[#f1f4f4] dark:bg-card dark:text-foreground sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-sm md:flex-row">
+        <div className="flex items-center gap-2">
+          <SimboloPhakiti fundo className="h-7 w-7 rounded-md p-0.5" />
+          <span>© {new Date().getFullYear()} Phakiti Moçambique</span>
+        </div>
+        <p className="text-center text-xs text-[#cbe8ec] dark:text-muted-foreground">
+          Plataforma SaaS para operadores de microcrédito em Moçambique. Não constitui aconselhamento jurídico.
+        </p>
+        <p className="flex gap-4 text-xs">
+          <Link to="/termos" className="text-[#cbe8ec] hover:underline dark:text-muted-foreground">
+            Termos e Condições
+          </Link>
+          <Link to="/privacidade" className="text-[#cbe8ec] hover:underline dark:text-muted-foreground">
+            Política de Privacidade
+          </Link>
         </p>
       </div>
+    </footer>
+  )
+}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {FUNCIONALIDADES.map((f, i) => (
-          <div
-            key={i}
-            className="group p-6 rounded-xl border border-gray-800/60 bg-gray-900/40 hover:border-emerald-700/50 hover:bg-gray-900/60 transition-all duration-300"
-          >
-            <div className="w-10 h-10 rounded-lg bg-emerald-900/50 flex items-center justify-center mb-4 group-hover:bg-emerald-800/60 transition-colors">
-              <f.icon size={20} className="text-emerald-400" />
-            </div>
-            <h3 className="text-white font-semibold mb-2">{f.titulo}</h3>
-            <p className="text-sm text-white/55 leading-relaxed">{f.descricao}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-))
-Funcionalidades.displayName = 'Funcionalidades'
-
-// Conformidade legal
-const Conformidade = React.memo(() => (
-  <section id="conformidade" className="py-20 px-6 bg-emerald-950/20">
-    <div className="max-w-4xl mx-auto text-center">
-      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-900/30 border border-emerald-700/40 mb-6">
-        <ShieldCheck size={14} className="text-emerald-400" />
-        <span className="text-xs text-emerald-400">Conformidade Legal</span>
-      </div>
-      <h2 className="text-3xl md:text-4xl font-semibold text-white mb-6">
-        Construído sobre a lei moçambicana
-      </h2>
-      <p className="text-white/60 mb-12 leading-relaxed">
-        O Phakiti foi desenhado com base nos Avisos 8, 9 e 10/GBM/2020 do Banco de Moçambique,
-        no Decreto n.º 57/2004 (Regulamento das Microfinanças) e na Lei n.º 20/2020.
-      </p>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-        {[
-          {
-            titulo: 'Livro de Reclamações',
-            desc: 'Electrónico com prazos de 30+10 dias, alertas automáticos e relatório mensal para o BM até ao dia 15.',
-          },
-          {
-            titulo: 'Classificação de Risco',
-            desc: 'Classes 1 a 5 com limiares configuráveis por cada instituição, alinhados com o Aviso 10/GBM/2020.',
-          },
-          {
-            titulo: 'Registo no BM',
-            desc: 'O onboarding exige o número/certificado de registo no Banco de Moçambique para activar a conta.',
-          },
-        ].map((item, i) => (
-          <div key={i} className="p-5 rounded-xl border border-gray-800/60 bg-gray-900/40">
-            <h3 className="text-white font-semibold mb-2">{item.titulo}</h3>
-            <p className="text-sm text-white/55 leading-relaxed">{item.desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </section>
-))
-Conformidade.displayName = 'Conformidade'
-
-// Planos/Preços simples
-const Planos = React.memo(() => (
-  <section id="demo" className="py-20 px-6">
-    <div className="max-w-xl mx-auto text-center">
-      <h2 className="text-3xl font-semibold text-white mb-4">
-        Comece já o seu teste gratuito
-      </h2>
-      <p className="text-white/60 mb-8">
-        45 dias grátis, sem cartão de crédito. Avisos com 30, 15, 5, 3 e 1 dia de antecedência.
-      </p>
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        <Link to="/registar" id="cta-trial-final">
-          <Button
-            size="lg"
-            className="w-full sm:w-auto bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-600/70 text-white border-0 hover:scale-105 transition-transform"
-          >
-            Criar conta gratuita
-            <ArrowRight size={16} />
-          </Button>
-        </Link>
-        <a href="mailto:demo@phakiti.mz" id="cta-email-demo">
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full sm:w-auto border-gray-700 text-white/80 hover:text-white bg-transparent"
-          >
-            Pedir demonstração
-          </Button>
-        </a>
-      </div>
-    </div>
-  </section>
-))
-Planos.displayName = 'Planos'
-
-// Rodapé
-const Rodape = () => (
-  <footer className="border-t border-gray-800/50 py-8 px-6">
-    <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-      <div className="flex items-center gap-2">
-        <SimboloPhakiti fundo className="h-7 w-7 rounded-md p-0.5" />
-        <span className="text-white/60 text-sm">Phakiti © {new Date().getFullYear()}</span>
-      </div>
-      <p className="text-xs text-white/40 text-center">
-        Plataforma SaaS para operadores de microcrédito em Moçambique. Não constitui aconselhamento jurídico.
-      </p>
-      <p className="flex gap-4 text-xs">
-        <Link to="/termos" className="text-white/60 hover:text-white">Termos e Condições</Link>
-        <Link to="/privacidade" className="text-white/60 hover:text-white">Política de Privacidade</Link>
-      </p>
-    </div>
-  </footer>
-)
-
-// Componente principal da Landing
 export default function LandingPage() {
   return (
-    <main className="min-h-screen bg-black text-white">
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(12px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slideDown {
-          from { opacity: 0; transform: translateY(-10px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
+    <div id="topo" className="min-h-dvh bg-background text-foreground">
       <Navegacao />
-      <Hero />
-      <Funcionalidades />
-      <Conformidade />
-      <Planos />
+      <main>
+        <Hero />
+        <Funcionalidades />
+        <Conformidade />
+        <ChamadaFinal />
+      </main>
       <Rodape />
-    </main>
+    </div>
   )
 }

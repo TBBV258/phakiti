@@ -1,280 +1,313 @@
+// Painel inicial da instituição. Só mostra dados reais: os indicadores de crédito
+// (carteira, desembolsos, PAR) aparecem quando o módulo de empréstimos estiver activo.
 import React from 'react'
+import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  CreditCard,
-  Banknote,
   AlertTriangle,
-} from 'lucide-react'
-import {
+  BarChart3,
+  FileCheck2,
+  FileSpreadsheet,
   LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  Legend,
-} from 'recharts'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+  Plus,
+  UserPlus,
+  Users,
+  UsersRound,
+  Wallet,
+} from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatMZN } from '@/lib/money'
-import Decimal from 'decimal.js'
+import { Etiqueta } from '@/components/formulario'
+import { supabase } from '@/lib/supabase'
+import { erroBD } from '@/lib/erros-bd'
+import { cn } from '@/lib/utils'
+import { useAuth } from '@/modules/auth/contexto'
+import { Alerta } from '@/modules/auth/componentes'
+import { CORES_ESTADO_CLIENTE, NOMES_ESTADO_CLIENTE, type Cliente } from '@/modules/clientes/tipos'
+import { formatarTelefone } from '@/modules/clientes/validacao'
 
-// Dados de exemplo (substituir por TanStack Query + Supabase)
-const dadosDesembolsos = [
-  { mes: 'Jan', valor: 1200000 },
-  { mes: 'Fev', valor: 1800000 },
-  { mes: 'Mar', valor: 2400000 },
-  { mes: 'Abr', valor: 2100000 },
-  { mes: 'Mai', valor: 3100000 },
-  { mes: 'Jun', valor: 4120000 },
-]
+type ClienteRecente = Pick<Cliente, 'id' | 'nome' | 'bi_numero' | 'telefone' | 'estado' | 'criado_em'>
 
-const dadosPAR = [
-  { mes: 'Jan', par30: 3.2, par60: 1.8, par90: 0.9 },
-  { mes: 'Fev', par30: 2.9, par60: 1.6, par90: 0.8 },
-  { mes: 'Mar', par30: 3.5, par60: 2.1, par90: 1.2 },
-  { mes: 'Abr', par30: 4.1, par60: 2.3, par90: 1.5 },
-  { mes: 'Mai', par30: 3.8, par60: 2.0, par90: 1.1 },
-  { mes: 'Jun', par30: 2.75, par60: 1.4, par90: 0.7 },
-]
-
-const emprestimosRecentes = [
-  { id: 'PHK1284', cliente: 'Isaque Sitoe', valor: 150000, estado: 'Aprovado', data: '15/06/2024' },
-  { id: 'PHK1283', cliente: 'Fátima Mondlane', valor: 75000, estado: 'Desembolsado', data: '14/06/2024' },
-  { id: 'PHK1282', cliente: 'Lucas Maputo', valor: 220000, estado: 'Em Análise', data: '14/06/2024' },
-  { id: 'PHK1281', cliente: 'Sofia Chongo', valor: 45000, estado: 'Rejeitado', data: '13/06/2024' },
-  { id: 'PHK1280', cliente: 'Bernardo Langa', valor: 95000, estado: 'Activo', data: '12/06/2024' },
-]
-
-const estadoCor: Record<string, string> = {
-  Aprovado: 'text-success',
-  Desembolsado: 'text-info',
-  'Em Análise': 'text-warning',
-  Rejeitado: 'text-destructive',
-  Activo: 'text-emerald-400',
+interface Resumo {
+  clientesActivos: number
+  gruposActivos: number
+  novosNoMes: number
+  documentosPorVerificar: number
+  recentes: ClienteRecente[]
 }
 
-interface KPICardProps {
+async function contar(q: PromiseLike<{ count: number | null; error: { message: string; code?: string } | null }>) {
+  const { count, error } = await q
+  if (error) throw erroBD(error)
+  return count ?? 0
+}
+
+function useResumo(activo: boolean) {
+  const { instituicao } = useAuth()
+  return useQuery({
+    queryKey: ['dashboard', 'resumo', instituicao?.id],
+    enabled: activo && !!instituicao,
+    staleTime: 60_000,
+    queryFn: async (): Promise<Resumo> => {
+      const inicioMes = new Date()
+      inicioMes.setDate(1)
+      inicioMes.setHours(0, 0, 0, 0)
+      const so = { count: 'exact' as const, head: true }
+      const [clientesActivos, gruposActivos, novosNoMes, documentosPorVerificar, recentes] = await Promise.all([
+        contar(supabase.from('clientes').select('id', so).eq('estado', 'activo')),
+        contar(supabase.from('grupos').select('id', so).eq('estado', 'activo')),
+        contar(supabase.from('clientes').select('id', so).gte('criado_em', inicioMes.toISOString())),
+        contar(supabase.from('cliente_documentos').select('id', so).is('verificado_em', null)),
+        supabase
+          .from('clientes')
+          .select('id, nome, bi_numero, telefone, estado, criado_em')
+          .order('criado_em', { ascending: false })
+          .limit(5)
+          .then(({ data, error }) => {
+            if (error) throw erroBD(error)
+            return data as ClienteRecente[]
+          }),
+      ])
+      return { clientesActivos, gruposActivos, novosNoMes, documentosPorVerificar, recentes }
+    },
+  })
+}
+
+const numero = (n: number) => n.toLocaleString('pt-MZ')
+const data = (iso: string) => new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
+
+function Indicador({
+  titulo,
+  valor,
+  nota,
+  icone: Icone,
+  carregando,
+  tom = 'primario',
+  href,
+}: {
   titulo: string
   valor: string
-  variacao: number
+  nota: string
   icone: React.ComponentType<{ size?: number; className?: string }>
   carregando?: boolean
+  tom?: 'primario' | 'aviso' | 'neutro'
+  href?: string
+}) {
+  const conteudo = (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
+        <Icone
+          size={20}
+          className={cn(tom === 'aviso' ? 'text-warning' : tom === 'neutro' ? 'text-muted-foreground' : 'text-primary')}
+        />
+      </div>
+      {carregando ? (
+        <Skeleton className="h-8 w-24" />
+      ) : (
+        <p className={cn('font-display text-2xl font-semibold tabular-nums', tom === 'neutro' && 'text-muted-foreground')}>{valor}</p>
+      )}
+      <p className="text-xs text-muted-foreground">{nota}</p>
+    </>
+  )
+  const classes = 'flex h-full flex-col justify-between gap-2 rounded-lg border border-border bg-card p-5'
+  return href ? (
+    <Link to={href} className={cn(classes, 'transition-colors hover:border-primary/50')}>
+      {conteudo}
+    </Link>
+  ) : (
+    <article className={classes}>{conteudo}</article>
+  )
 }
 
-function KPICard({ titulo, valor, variacao, icone: Icone, carregando = false }: KPICardProps) {
-  if (carregando) {
-    return (
-      <Card>
-        <CardHeader className="pb-2">
-          <Skeleton className="h-4 w-28" />
-        </CardHeader>
-        <CardContent>
-          <Skeleton className="h-8 w-36 mb-2" />
-          <Skeleton className="h-3 w-20" />
-        </CardContent>
-      </Card>
-    )
-  }
-
-  const positivo = variacao >= 0
-
+function GraficoPorChegar({ titulo, descricao, icone: Icone }: { titulo: string; descricao: string; icone: typeof LineChart }) {
   return (
-    <Card className="hover:shadow-md transition-shadow">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{titulo}</CardTitle>
-        <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-          <Icone size={16} className="text-primary" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold mb-1">{valor}</div>
-        <div className={`flex items-center gap-1 text-xs ${positivo ? 'text-success' : 'text-destructive'}`}>
-          {positivo ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-          <span>{positivo ? '+' : ''}{variacao.toFixed(1)}% vs. mês anterior</span>
-        </div>
-      </CardContent>
-    </Card>
+    <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+      <header>
+        <h2 className="text-base font-semibold">{titulo}</h2>
+        <p className="text-xs text-muted-foreground">{descricao}</p>
+      </header>
+      <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border text-center">
+        <Icone size={26} className="text-muted-foreground/60" />
+        <p className="max-w-xs text-sm text-muted-foreground">
+          Sem dados ainda. O gráfico aparece quando registar os primeiros empréstimos.
+        </p>
+      </div>
+    </article>
   )
 }
 
 export default function DashboardPage() {
-  // TODO: Substituir por React Query + Supabase
-  const carregando = false
-
-  const kpis = [
-    {
-      titulo: 'Carteira Activa',
-      valor: formatMZN(new Decimal(24800000)),
-      variacao: 8.1,
-      icone: Banknote,
-    },
-    {
-      titulo: 'Empréstimos Activos',
-      valor: '1\u00A0350',
-      variacao: 3.2,
-      icone: CreditCard,
-    },
-    {
-      titulo: 'Desembolsos (mês)',
-      valor: formatMZN(new Decimal(4120000)),
-      variacao: 12.5,
-      icone: TrendingUp,
-    },
-    {
-      titulo: 'Clientes Activos',
-      valor: '2\u00A0841',
-      variacao: 5.7,
-      icone: Users,
-    },
-    {
-      titulo: 'PAR 30+',
-      valor: '2,75%',
-      variacao: -0.5,
-      icone: AlertTriangle,
-    },
-    {
-      titulo: 'Taxa de Recuperação',
-      valor: '94,3%',
-      variacao: 1.2,
-      icone: TrendingUp,
-    },
-  ]
+  const { tem, perfil } = useAuth()
+  const podeLer = tem('clientes.ler')
+  const podeCriar = tem('clientes.criar')
+  const { data: r, isLoading, error } = useResumo(podeLer)
+  const primeiroNome = perfil?.nome?.split(' ')[0]
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Dados de exemplo — os indicadores reais chegam com os módulos de crédito (Fase 6).
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            {primeiroNome ? `Olá, ${primeiroNome}` : 'Painel'}
+          </h1>
+          <p className="text-sm text-muted-foreground">Resumo da instituição com os dados registados no Phakiti.</p>
+        </div>
+        {podeCriar && (
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/app/clientes/importar">
+                <FileSpreadsheet size={16} className="mr-2" />
+                Importar Excel
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link to="/app/clientes/novo">
+                <Plus size={16} className="mr-2" />
+                Novo cliente
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {kpis.map((kpi) => (
-          <KPICard key={kpi.titulo} {...kpi} carregando={carregando} />
-        ))}
-      </div>
+      {error && <Alerta>{error.message}</Alerta>}
 
-      {/* Gráficos */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Desembolsos */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Desembolsos Mensais</CardTitle>
-            <CardDescription>Evolução dos desembolsos em MZN</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {carregando ? (
-              <Skeleton className="h-48 w-full" />
+      {/* Indicadores */}
+      <section aria-label="Indicadores principais" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
+        {podeLer && (
+          <>
+            <Indicador
+              titulo="Clientes activos"
+              valor={numero(r?.clientesActivos ?? 0)}
+              nota="Clientes em estado activo"
+              icone={Users}
+              carregando={isLoading}
+              href="/app/clientes"
+            />
+            <Indicador
+              titulo="Novos este mês"
+              valor={numero(r?.novosNoMes ?? 0)}
+              nota="Clientes registados desde o dia 1"
+              icone={UserPlus}
+              carregando={isLoading}
+            />
+            <Indicador
+              titulo="Grupos activos"
+              valor={numero(r?.gruposActivos ?? 0)}
+              nota="Grupos solidários com trâmites completos"
+              icone={UsersRound}
+              carregando={isLoading}
+              href="/app/grupos"
+            />
+            <Indicador
+              titulo="Documentos por verificar"
+              valor={numero(r?.documentosPorVerificar ?? 0)}
+              nota="Documentos de clientes ainda não verificados"
+              icone={FileCheck2}
+              carregando={isLoading}
+              tom={r?.documentosPorVerificar ? 'aviso' : 'primario'}
+            />
+          </>
+        )}
+        <Indicador titulo="Carteira activa" valor="—" nota="Disponível com o módulo de empréstimos" icone={Wallet} tom="neutro" />
+        <Indicador titulo="PAR 30+" valor="—" nota="Disponível com o módulo de empréstimos" icone={AlertTriangle} tom="neutro" />
+      </section>
+
+      {/* Gráficos de crédito: vazios até haver empréstimos */}
+      <section className="grid gap-4 lg:grid-cols-2">
+        <GraficoPorChegar titulo="Desembolsos mensais" descricao="Evolução dos desembolsos em MZN" icone={LineChart} />
+        <GraficoPorChegar titulo="Carteira em risco (PAR)" descricao="PAR 30, 60 e 90 dias (%)" icone={BarChart3} />
+      </section>
+
+      {/* Clientes recentes */}
+      {podeLer && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold">Clientes recentes</h2>
+            <Link to="/app/clientes" className="text-sm font-semibold text-primary hover:underline">
+              Ver todos
+            </Link>
+          </div>
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            {isLoading ? (
+              <div className="space-y-2 p-4">
+                {[0, 1, 2].map((i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : !r?.recentes.length ? (
+              <div className="flex flex-col items-center gap-3 p-10 text-center">
+                <Users size={28} className="text-muted-foreground/60" />
+                <div>
+                  <p className="font-semibold">Ainda não há clientes</p>
+                  <p className="text-sm text-muted-foreground">
+                    Registe o primeiro cliente ou importe a sua lista a partir de um ficheiro Excel.
+                  </p>
+                </div>
+                {podeCriar && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link to="/app/clientes/importar">Importar Excel</Link>
+                    </Button>
+                    <Button size="sm" asChild>
+                      <Link to="/app/clientes/novo">Novo cliente</Link>
+                    </Button>
+                  </div>
+                )}
+              </div>
             ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <LineChart data={dadosDesembolsos} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis dataKey="mes" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis
-                    tick={{ fontSize: 11 }}
-                    className="fill-muted-foreground"
-                    tickFormatter={(v: number) => `${(v / 1000000).toFixed(1)}M`}
-                  />
-                  <RechartsTooltip
-                    formatter={(v) => [formatMZN(new Decimal(Number(v ?? 0))), 'Desembolsos']}
-                    contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="valor"
-                    stroke="oklch(0.55 0.18 150)"
-                    strokeWidth={2}
-                    dot={{ r: 4, fill: 'oklch(0.55 0.18 150)' }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* PAR */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Carteira em Risco (PAR)</CardTitle>
-            <CardDescription>PAR 30, 60 e 90 dias (%)</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {carregando ? (
-              <Skeleton className="h-48 w-full" />
-            ) : (
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={dadosPAR} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis dataKey="mes" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v: number) => `${v}%`} />
-                  <RechartsTooltip
-                    formatter={(v) => [`${Number(v ?? 0).toFixed(2)}%`]}
-                    contentStyle={{ fontSize: 12, borderRadius: 8 }}
-                  />
-                  <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="par30" name="PAR 30" fill="oklch(0.769 0.188 70.08)" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="par60" name="PAR 60" fill="oklch(0.58 0.22 27)" radius={[3, 3, 0, 0]} />
-                  <Bar dataKey="par90" name="PAR 90" fill="oklch(0.45 0.2 20)" radius={[3, 3, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Tabela de empréstimos recentes */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Empréstimos Recentes</CardTitle>
-          <CardDescription>Últimos pedidos registados na plataforma</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {carregando ? (
-            <div className="space-y-3">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} className="h-10 w-full" />
-              ))}
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border">
-                    <th className="text-left py-2 px-3 text-xs font-medium text-muted-foreground">ID</th>
-                    <th className="text-left py-2 px-3 text-xs font-medium text-muted-foreground">Cliente</th>
-                    <th className="text-right py-2 px-3 text-xs font-medium text-muted-foreground">Valor</th>
-                    <th className="text-left py-2 px-3 text-xs font-medium text-muted-foreground">Data</th>
-                    <th className="text-left py-2 px-3 text-xs font-medium text-muted-foreground">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {emprestimosRecentes.map((emp) => (
-                    <tr key={emp.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
-                      <td className="py-2.5 px-3 font-mono text-xs text-muted-foreground">{emp.id}</td>
-                      <td className="py-2.5 px-3 font-medium">{emp.cliente}</td>
-                      <td className="py-2.5 px-3 text-right tabular-nums">{formatMZN(new Decimal(emp.valor))}</td>
-                      <td className="py-2.5 px-3 text-muted-foreground">{emp.data}</td>
-                      <td className="py-2.5 px-3">
-                        <span className={`font-medium ${estadoCor[emp.estado] || ''}`}>{emp.estado}</span>
-                      </td>
-                    </tr>
+              <>
+                {/* Telemóvel: cartões */}
+                <ul className="divide-y divide-border md:hidden">
+                  {r.recentes.map((c) => (
+                    <li key={c.id}>
+                      <Link to={`/app/clientes/${c.id}`} className="flex items-center justify-between gap-3 p-4 hover:bg-muted/60">
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{c.nome}</span>
+                          <span className="block font-mono text-xs text-muted-foreground">
+                            {c.bi_numero} · {data(c.criado_em)}
+                          </span>
+                        </span>
+                        <Etiqueta className={CORES_ESTADO_CLIENTE[c.estado]}>{NOMES_ESTADO_CLIENTE[c.estado]}</Etiqueta>
+                      </Link>
+                    </li>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                </ul>
+                {/* Ecrã largo: tabela */}
+                <table className="hidden w-full text-left text-sm md:table">
+                  <thead className="border-b border-border bg-muted/60 text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 font-medium">Nome</th>
+                      <th className="px-4 py-3 font-medium">BI</th>
+                      <th className="px-4 py-3 font-medium">Telefone</th>
+                      <th className="px-4 py-3 font-medium">Registado</th>
+                      <th className="px-4 py-3 font-medium">Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {r.recentes.map((c) => (
+                      <tr key={c.id} className="transition-colors hover:bg-muted/60">
+                        <td className="px-4 py-3 font-medium">
+                          <Link to={`/app/clientes/${c.id}`} className="hover:underline">
+                            {c.nome}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{c.bi_numero}</td>
+                        <td className="px-4 py-3 font-mono text-xs">{formatarTelefone(c.telefone)}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-muted-foreground">{data(c.criado_em)}</td>
+                        <td className="px-4 py-3">
+                          <Etiqueta className={CORES_ESTADO_CLIENTE[c.estado]}>{NOMES_ESTADO_CLIENTE[c.estado]}</Etiqueta>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            )}
+          </div>
+        </section>
+      )}
     </div>
   )
 }

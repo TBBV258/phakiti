@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CampoSelect } from '@/components/formulario'
 import { cn } from '@/lib/utils'
+import { AlternarTema } from '@/components/tema'
 import { useAuth } from '@/modules/auth/contexto'
 import { Alerta, Campo, EcraCarregamento, Logo } from '@/modules/auth/componentes'
 import { traduzirErro } from '@/modules/auth/erros'
@@ -101,12 +102,13 @@ export default function BoasVindasPage() {
   const Icone = PASSOS[passo].icone
 
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+    <div className="min-h-dvh bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
           <Logo />
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-muted-foreground sm:inline">{sessao.user.email}</span>
+            <AlternarTema />
             <Button variant="ghost" size="sm" onClick={() => void sair()}>
               <LogOut size={16} className="mr-2" />
               Sair

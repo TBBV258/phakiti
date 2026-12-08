@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { Hammer } from 'lucide-react'
 import LandingPage from '@/pages/landing/LandingPage'
 import { AppShell } from '@/app/AppShell'
 import DashboardPage from '@/modules/dashboard/DashboardPage'
@@ -35,16 +36,17 @@ const queryClient = new QueryClient({
 // Página de placeholder para módulos ainda a desenvolver
 function EmDesenvolvimento({ nome }: { nome: string }) {
   return (
-    <div className="flex flex-col items-center justify-center h-64 text-center">
-      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-        <span className="text-2xl">🚧</span>
-      </div>
-      <h2 className="text-xl font-semibold mb-2">{nome}</h2>
-      <p className="text-muted-foreground text-sm">Este módulo será implementado nas fases seguintes.</p>
+    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
+        <Hammer size={22} />
+      </span>
+      <h2 className="text-xl font-semibold">{nome}</h2>
+      <p className="max-w-sm text-sm text-muted-foreground">
+        Este módulo está em desenvolvimento e fica disponível nas próximas actualizações.
+      </p>
     </div>
   )
 }
-
 function AreaApp() {
   return (
     <RotaProtegida>

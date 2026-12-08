@@ -3,12 +3,12 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Lock, Mail } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from './contexto'
 import { traduzirErro } from './erros'
-import { Alerta, AuthLayout, Campo } from './componentes'
+import { Alerta, AuthLayout, Campo, SeloSeguranca } from './componentes'
 
 const esquema = z.object({
   email: z.string().trim().email('Email inválido.'),
@@ -35,33 +35,52 @@ export default function LoginPage() {
   })
 
   return (
-    <AuthLayout titulo="Entrar" descricao="Aceda à plataforma da sua instituição.">
+    <AuthLayout
+      titulo="Entrar no Phakiti"
+      descricao="Aceda ao portal da sua instituição"
+      rodape={
+        <>
+          Ainda não tem conta?{' '}
+          <Link to="/registar" className="font-semibold text-primary hover:underline">
+            Iniciar teste de 45 dias
+          </Link>
+          <br />
+          <SeloSeguranca />
+        </>
+      }
+    >
       <form onSubmit={entrar} className="space-y-4" noValidate>
         {erro && <Alerta>{erro}</Alerta>}
-        <Campo id="email" label="Email" type="email" autoComplete="email" erro={formState.errors.email?.message} {...register('email')} />
+        <Campo
+          id="email"
+          label="Email"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          placeholder="nome@instituicao.co.mz"
+          icone={Mail}
+          erro={formState.errors.email?.message}
+          {...register('email')}
+        />
         <Campo
           id="palavraPasse"
           label="Palavra-passe"
           type="password"
           autoComplete="current-password"
+          placeholder="Introduza a sua palavra-passe"
+          icone={Lock}
+          acaoLabel={
+            <Link to="/recuperar" className="text-xs font-medium text-primary hover:underline">
+              Esqueceu a palavra-passe?
+            </Link>
+          }
           erro={formState.errors.palavraPasse?.message}
           {...register('palavraPasse')}
         />
-        <div className="flex justify-end">
-          <Link to="/recuperar" className="text-xs text-primary hover:underline">
-            Esqueceu a palavra-passe?
-          </Link>
-        </div>
-        <Button type="submit" className="w-full" disabled={formState.isSubmitting}>
+        <Button type="submit" className="h-11 w-full" disabled={formState.isSubmitting}>
           {formState.isSubmitting && <Loader2 size={16} className="mr-2 animate-spin" />}
-          Entrar
+          Entrar no portal
         </Button>
-        <p className="text-center text-sm text-muted-foreground">
-          Ainda não tem conta?{' '}
-          <Link to="/registar" className="text-primary hover:underline">
-            Iniciar teste de 45 dias
-          </Link>
-        </p>
       </form>
     </AuthLayout>
   )

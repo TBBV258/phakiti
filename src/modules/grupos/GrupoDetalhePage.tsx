@@ -224,7 +224,7 @@ function Membros({ grupo, membros, carregando }: { grupo: Grupo; membros: GrupoM
                 {podeEditar ? (
                   <select
                     aria-label={`Papel de ${m.clientes?.nome}`}
-                    className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                    className="h-9 rounded-md border border-input bg-card px-2 text-sm"
                     value={m.papel}
                     disabled={mudarPapel.isPending}
                     onChange={(e) => mudarPapel.mutate({ clienteId: m.cliente_id, papel: e.target.value as PapelMembroGrupo })}

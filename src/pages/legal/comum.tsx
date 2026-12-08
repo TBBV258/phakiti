@@ -3,6 +3,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import { Logo } from '@/modules/auth/componentes'
+import { AlternarTema } from '@/components/tema'
 import { DATA_LEGAL } from './constantes'
 
 export function Seccao({ id, titulo, children }: { id: string; titulo: string; children: React.ReactNode }) {
@@ -26,17 +27,18 @@ export function LayoutLegal({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-muted/40">
-      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+    <div className="min-h-dvh bg-background">
+      <header className="sticky top-0 z-10 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
           <Logo />
-          <nav className="flex gap-4 text-sm">
+          <nav className="flex items-center gap-4 text-sm">
             <Link to="/termos" className="text-muted-foreground hover:text-foreground">
               Termos
             </Link>
             <Link to="/privacidade" className="text-muted-foreground hover:text-foreground">
               Privacidade
             </Link>
+          <AlternarTema />
           </nav>
         </div>
       </header>

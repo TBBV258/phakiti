@@ -29,7 +29,7 @@ export function TrialBanner({ compacto = false, apenasUrgente = false }: { compa
         ? 'border-destructive/40 bg-destructive/10 text-destructive'
         : s.urgencia === 'aviso'
           ? 'border-warning/40 bg-warning/10 text-warning-foreground'
-          : 'border-info/30 bg-info/10 text-info-foreground'
+          : 'border-transparent bg-primary-soft text-primary-soft-foreground'
     if (s.urgencia !== 'normal') Icone = AlertTriangle
   } else if (s.tipo === 'suspensa') {
     titulo = 'Licença suspensa'
@@ -46,7 +46,7 @@ export function TrialBanner({ compacto = false, apenasUrgente = false }: { compa
 
   if (compacto) {
     return (
-      <div className={cn('rounded-lg border p-3', estilo)} role="status">
+      <div className={cn('rounded-md border px-3 py-2', estilo)} role="status">
         <p className="text-xs font-medium flex items-center gap-1.5">
           <Icone size={13} />
           {titulo}

@@ -12,15 +12,13 @@ import {
   LogOut,
   Menu,
   Bell,
-  UserCircle,
   UsersRound,
 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { SimboloPhakiti } from '@/components/marca'
+import { AlternarTema } from '@/components/tema'
 import { situacaoLicenca } from '@/lib/licenca'
 import { NOMES_PAPEL } from '@/lib/tipos'
 import { useAuth } from '@/modules/auth/contexto'
@@ -28,18 +26,22 @@ import { TrialBanner } from '@/modules/licenca/TrialBanner'
 
 interface NavItem {
   label: string
+  /** Nome curto para a barra inferior do telemóvel */
+  curto?: string
   href: string
-  icon: React.ComponentType<{ size?: number; className?: string }>
+  icon: React.ComponentType<{ size?: number; className?: string; strokeWidth?: number }>
   /** Qualquer uma destas permissões mostra o item */
   permissoes?: string[]
+  /** Aparece na barra inferior do telemóvel */
+  barraInferior?: boolean
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { label: 'Início', href: '/app', icon: LayoutDashboard },
-  { label: 'Clientes', href: '/app/clientes', icon: Users, permissoes: ['clientes.ler'] },
+  { label: 'Início', href: '/app', icon: LayoutDashboard, barraInferior: true },
+  { label: 'Clientes', href: '/app/clientes', icon: Users, permissoes: ['clientes.ler'], barraInferior: true },
   { label: 'Grupos', href: '/app/grupos', icon: UsersRound, permissoes: ['clientes.ler'] },
-  { label: 'Empréstimos', href: '/app/emprestimos', icon: CreditCard, permissoes: ['emprestimos.ler'] },
-  { label: 'Pagamentos', href: '/app/pagamentos', icon: Banknote, permissoes: ['pagamentos.ler'] },
+  { label: 'Empréstimos', curto: 'Crédito', href: '/app/emprestimos', icon: CreditCard, permissoes: ['emprestimos.ler'], barraInferior: true },
+  { label: 'Pagamentos', curto: 'Pagam.', href: '/app/pagamentos', icon: Banknote, permissoes: ['pagamentos.ler'], barraInferior: true },
   { label: 'Cobrança', href: '/app/cobranca', icon: PhoneCall, permissoes: ['cobrancas.ler'] },
   { label: 'Reclamações', href: '/app/reclamacoes', icon: MessageSquareWarning, permissoes: ['reclamacoes.ler'] },
   { label: 'Relatórios', href: '/app/relatorios', icon: BarChart3, permissoes: ['relatorios.ler', 'relatorios.reclamacoes'] },
@@ -52,150 +54,202 @@ function iniciais(nome: string | undefined) {
   return ((partes[0]?.[0] ?? '') + (partes.length > 1 ? partes[partes.length - 1][0] : '')).toUpperCase()
 }
 
-function NavLink({ item, aoNavegar }: { item: NavItem; aoNavegar?: () => void }) {
-  const location = useLocation()
-  const active =
-    item.href === '/app'
-      ? location.pathname === '/app'
-      : location.pathname === item.href || location.pathname.startsWith(item.href + '/')
+function estaActivo(href: string, caminho: string) {
+  return href === '/app' ? caminho === '/app' : caminho === href || caminho.startsWith(href + '/')
+}
 
+function useItensVisiveis() {
+  const { tem } = useAuth()
+  return NAV_ITEMS.filter((i) => !i.permissoes || i.permissoes.some((p) => tem(p)))
+}
+
+function NavLink({ item, aoNavegar }: { item: NavItem; aoNavegar?: () => void }) {
+  const { pathname } = useLocation()
+  const activo = estaActivo(item.href, pathname)
   return (
     <Link
       to={item.href}
       onClick={aoNavegar}
+      aria-current={activo ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-        active ? 'bg-primary/10 text-primary font-medium' : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150',
+        activo
+          ? 'bg-primary-soft text-primary-soft-foreground'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
     >
-      <item.icon size={16} />
+      <item.icon size={19} strokeWidth={activo ? 2.4 : 2} />
       {item.label}
     </Link>
   )
 }
 
 function SidebarContent({ aoNavegar }: { aoNavegar?: () => void }) {
-  const { perfil, instituicao, sessao, tem, sair } = useAuth()
-  const itens = NAV_ITEMS.filter((i) => !i.permissoes || i.permissoes.some((p) => tem(p)))
+  const { perfil, instituicao, sair } = useAuth()
+  const itens = useItensVisiveis()
 
   return (
-    <div className="flex flex-col h-full px-3">
-      <div className="flex items-center gap-2 py-4 px-1">
-        <SimboloPhakiti fundo className="h-8 w-8 shrink-0" />
-        <div className="min-w-0">
-          <p className="font-semibold text-foreground leading-tight">Phakiti</p>
-          <p className="text-xs text-muted-foreground truncate">{instituicao?.nome}</p>
+    <div className="flex h-full flex-col bg-card">
+      {/* Marca */}
+      <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-5">
+        <SimboloPhakiti fundo className="h-9 w-9 shrink-0" />
+        <div className="leading-tight">
+          <p className="font-display text-base font-bold tracking-wide text-marca">PHAKITI</p>
+          <p className="text-xs text-muted-foreground">Portal da Instituição</p>
         </div>
       </div>
 
-      <Separator className="mb-4" />
-
-      <div className="mb-4 px-1">
+      {/* Instituição activa e licença */}
+      <div className="space-y-2 border-b border-border p-4">
+        <div className="rounded-md bg-muted px-3 py-2">
+          <p className="text-xs text-muted-foreground">Instituição activa</p>
+          <p className="truncate font-semibold">{instituicao?.nome ?? '—'}</p>
+          {instituicao?.nuit && <p className="font-mono text-xs text-primary">NUIT {instituicao.nuit}</p>}
+        </div>
         <TrialBanner compacto />
       </div>
 
-      <nav className="flex-1 space-y-1">
+      <nav className="flex-1 space-y-1 overflow-y-auto p-4" aria-label="Menu da instituição">
         {itens.map((item) => (
           <NavLink key={item.href} item={item} aoNavegar={aoNavegar} />
         ))}
       </nav>
 
-      <Separator className="my-3" />
-
-      <div className="pb-4 space-y-1">
-        <Link
-          to="/app/conta"
-          onClick={aoNavegar}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-muted transition-colors"
-        >
-          <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
-            <span className="text-xs text-primary font-semibold">{iniciais(perfil?.nome)}</span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium truncate">{perfil?.nome}</p>
-            <p className="text-xs text-muted-foreground truncate">
-              {perfil && NOMES_PAPEL[perfil.papel]} · {sessao?.user.email}
-            </p>
-          </div>
+      {/* Utilizador */}
+      <div className="flex items-center justify-between gap-2 border-t border-border p-4">
+        <Link to="/app/conta" onClick={aoNavegar} className="flex min-w-0 items-center gap-2.5 rounded-md hover:opacity-80">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marca text-sm font-semibold text-marca-foreground">
+            {iniciais(perfil?.nome)}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-semibold">{perfil?.nome}</span>
+            <span className="block truncate text-xs text-muted-foreground">{perfil && NOMES_PAPEL[perfil.papel]}</span>
+          </span>
         </Link>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="w-full justify-start gap-2 text-muted-foreground hover:text-destructive"
+        <button
+          type="button"
           onClick={() => void sair()}
+          aria-label="Sair"
+          title="Sair"
+          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
         >
-          <LogOut size={14} />
-          Sair
-        </Button>
+          <LogOut size={18} />
+        </button>
       </div>
     </div>
   )
 }
 
-interface AppShellProps {
-  children: React.ReactNode
+/** Barra de navegação inferior (telemóvel) */
+function BarraInferior() {
+  const { pathname } = useLocation()
+  const itens = useItensVisiveis().filter((i) => i.barraInferior)
+  if (itens.length < 2) return null
+  return (
+    <nav
+      aria-label="Navegação inferior"
+      className="fixed inset-x-0 bottom-0 z-30 grid h-16 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] md:hidden"
+      style={{ gridTemplateColumns: `repeat(${itens.length}, minmax(0, 1fr))` }}
+    >
+      {itens.map((item) => {
+        const activo = estaActivo(item.href, pathname)
+        return (
+          <Link
+            key={item.href}
+            to={item.href}
+            aria-current={activo ? 'page' : undefined}
+            className={cn(
+              'flex flex-col items-center justify-center gap-0.5 text-xs font-medium',
+              activo ? 'text-primary' : 'text-muted-foreground',
+            )}
+          >
+            <item.icon size={20} strokeWidth={activo ? 2.4 : 2} />
+            {item.curto ?? item.label}
+          </Link>
+        )
+      })}
+    </nav>
+  )
 }
 
-export function AppShell({ children }: AppShellProps) {
+function useTituloSeccao() {
+  const { pathname } = useLocation()
+  if (pathname.startsWith('/app/conta')) return 'A minha conta'
+  return NAV_ITEMS.find((i) => estaActivo(i.href, pathname))?.label ?? 'Início'
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarAberta, setSidebarAberta] = React.useState(false)
-  const { perfil, licenca } = useAuth()
+  const { perfil, instituicao, licenca } = useAuth()
+  const titulo = useTituloSeccao()
   const s = situacaoLicenca(licenca)
   const temAviso = (s.tipo === 'trial' && s.urgencia !== 'normal') || s.tipo === 'expirada' || s.tipo === 'suspensa'
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
-      <aside className="hidden md:flex flex-col w-60 border-r border-border flex-shrink-0">
+    <div className="flex h-dvh overflow-hidden bg-background">
+      <aside className="hidden w-64 shrink-0 border-r border-border lg:flex lg:flex-col">
         <SidebarContent />
       </aside>
 
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-14 flex items-center justify-between px-4 md:px-6 border-b border-border flex-shrink-0">
-          <Sheet open={sidebarAberta} onOpenChange={setSidebarAberta}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
-                <Menu size={20} />
-                <span className="sr-only">Abrir menu</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-60 p-0">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-              <SidebarContent aoNavegar={() => setSidebarAberta(false)} />
-            </SheetContent>
-          </Sheet>
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <Sheet open={sidebarAberta} onOpenChange={setSidebarAberta}>
+              <SheetTrigger asChild>
+                <button
+                  type="button"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border lg:hidden"
+                  aria-label="Abrir menu"
+                >
+                  <Menu size={20} />
+                </button>
+              </SheetTrigger>
+              <SheetContent side="left" className="w-72 p-0">
+                <SheetTitle className="sr-only">Menu</SheetTitle>
+                <SidebarContent aoNavegar={() => setSidebarAberta(false)} />
+              </SheetContent>
+            </Sheet>
+            <div className="min-w-0">
+              <p className="truncate font-display text-lg font-semibold leading-tight">{titulo}</p>
+              <p className="truncate text-xs text-muted-foreground lg:hidden">{instituicao?.nome}</p>
+            </div>
+          </div>
 
-          <div className="flex-1" />
-
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <AlternarTema />
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button variant="ghost" size="icon" className="relative" asChild>
-                    <Link to="/app/conta" aria-label="Notificações">
-                      <Bell size={18} />
-                      {temAviso && <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full" />}
-                    </Link>
-                  </Button>
+                  <Link
+                    to="/app/conta"
+                    aria-label="Notificações"
+                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  >
+                    <Bell size={17} />
+                    {temAviso && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />}
+                  </Link>
                 </TooltipTrigger>
                 <TooltipContent>{temAviso ? 'Aviso de licença' : 'Sem notificações'}</TooltipContent>
               </Tooltip>
             </TooltipProvider>
-
-            <Link to="/app/conta" className="flex items-center gap-2 pl-2 border-l border-border" aria-label="A minha conta">
-              <div className="w-7 h-7 rounded-full bg-primary/15 flex items-center justify-center">
-                {perfil ? (
-                  <span className="text-xs text-primary font-semibold">{iniciais(perfil.nome)}</span>
-                ) : (
-                  <UserCircle size={16} />
-                )}
-              </div>
+            <Link
+              to="/app/conta"
+              aria-label="A minha conta"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-marca text-xs font-semibold text-marca-foreground lg:hidden"
+            >
+              {iniciais(perfil?.nome)}
             </Link>
           </div>
         </header>
 
         <TrialBanner apenasUrgente />
 
-        <main className="flex-1 overflow-auto p-4 md:p-6">{children}</main>
+        <main className="flex-1 overflow-auto p-4 pb-24 md:p-6 md:pb-6">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
       </div>
+
+      <BarraInferior />
     </div>
   )
 }

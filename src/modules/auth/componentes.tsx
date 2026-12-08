@@ -1,44 +1,84 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AlertCircle, ArrowLeft, CheckCircle2, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@/lib/utils'
 import { SimboloPhakiti } from '@/components/marca'
+import { AlternarTema } from '@/components/tema'
 
 export function Logo({ className }: { className?: string }) {
   return (
     <Link to="/" className={cn('flex items-center gap-2', className)}>
-      <SimboloPhakiti className="h-9 w-9" />
-      <span className="text-xl font-bold tracking-wide text-[#2f4b4d] dark:text-foreground">PHAKITI</span>
+      <SimboloPhakiti fundo className="h-9 w-9" />
+      <span className="font-display text-xl font-bold tracking-wide text-marca">PHAKITI</span>
     </Link>
   )
 }
 
+/** Página de autenticação: barra mínima, cartão centrado com o símbolo e rodapé */
 export function AuthLayout({
   titulo,
   descricao,
   children,
   largura = 'max-w-md',
+  etiqueta,
+  rodape,
 }: {
   titulo: string
   descricao?: React.ReactNode
   children: React.ReactNode
   largura?: string
+  /** Pequeno destaque acima do título (ex.: "Teste gratuito de 45 dias") */
+  etiqueta?: string
+  /** Conteúdo por baixo do formulário, separado por uma linha */
+  rodape?: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-muted/40 flex flex-col items-center justify-center px-4 py-10">
-      <Logo className="mb-8" />
-      <Card className={cn('w-full', largura)}>
-        <CardHeader>
-          <CardTitle className="text-xl">{titulo}</CardTitle>
-          {descricao && <CardDescription>{descricao}</CardDescription>}
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
-      <p className="mt-6 text-xs text-muted-foreground">Phakiti © {new Date().getFullYear()} · Microcrédito em Moçambique</p>
+    <div className="flex min-h-dvh flex-col bg-background">
+      <header className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary"
+        >
+          <ArrowLeft size={17} />
+          <span className="hidden sm:inline">Voltar à página inicial</span>
+          <span className="sm:hidden">Início</span>
+        </Link>
+        <AlternarTema />
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
+        <section className={cn('flex w-full flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-8', largura)}>
+          <header className="flex flex-col items-center gap-2 text-center">
+            <Link to="/" aria-label="Phakiti — página inicial">
+              <SimboloPhakiti fundo className="h-14 w-14 rounded-lg" />
+            </Link>
+            {etiqueta && (
+              <span className="rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">{etiqueta}</span>
+            )}
+            <h1 className="font-display text-2xl font-semibold">{titulo}</h1>
+            {descricao && <div className="text-sm text-muted-foreground text-balance">{descricao}</div>}
+          </header>
+          {children}
+          {rodape && <div className="border-t border-border pt-4 text-center text-sm text-muted-foreground">{rodape}</div>}
+        </section>
+      </main>
+
+      <footer className="px-4 py-4 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} Phakiti Moçambique · Plataforma SaaS de Microcrédito
+      </footer>
     </div>
+  )
+}
+
+/** Selo de segurança mostrado nas páginas de entrada */
+export function SeloSeguranca({ texto = 'Ligação encriptada (HTTPS)' }: { texto?: string }) {
+  return (
+    <span className="mt-2 inline-flex items-center gap-1.5 text-xs">
+      <ShieldCheck size={15} className="text-primary" />
+      {texto}
+    </span>
   )
 }
 
@@ -48,12 +88,48 @@ export function Campo({
   erro,
   ajuda,
   className,
+  icone: Icone,
+  acaoLabel,
+  type,
   ...props
-}: React.ComponentProps<typeof Input> & { id: string; label: string; erro?: string; ajuda?: string }) {
+}: React.ComponentProps<typeof Input> & {
+  id: string
+  label: string
+  erro?: string
+  ajuda?: string
+  /** Ícone à esquerda do campo */
+  icone?: React.ComponentType<{ size?: number; className?: string }>
+  /** Elemento ao lado do rótulo (ex.: "Esqueceu?") */
+  acaoLabel?: React.ReactNode
+}) {
+  const [visivel, setVisivel] = React.useState(false)
+  const palavraPasse = type === 'password'
   return (
     <div className={cn('space-y-1.5', className)}>
-      <Label htmlFor={id}>{label}</Label>
-      <Input id={id} aria-invalid={!!erro} className={cn(erro && 'border-destructive')} {...props} />
+      <div className="flex items-center justify-between gap-2">
+        <Label htmlFor={id}>{label}</Label>
+        {acaoLabel}
+      </div>
+      <div className="relative flex items-center">
+        {Icone && <Icone size={17} className="pointer-events-none absolute left-3 text-muted-foreground" />}
+        <Input
+          id={id}
+          type={palavraPasse && visivel ? 'text' : type}
+          aria-invalid={!!erro}
+          className={cn(Icone && 'pl-10', palavraPasse && 'pr-10', erro && 'border-destructive')}
+          {...props}
+        />
+        {palavraPasse && (
+          <button
+            type="button"
+            onClick={() => setVisivel((v) => !v)}
+            aria-label={visivel ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'}
+            className="absolute right-2 rounded p-1 text-muted-foreground hover:text-foreground"
+          >
+            {visivel ? <EyeOff size={17} /> : <Eye size={17} />}
+          </button>
+        )}
+      </div>
       {erro ? (
         <p className="text-xs text-destructive">{erro}</p>
       ) : ajuda ? (
@@ -62,7 +138,6 @@ export function Campo({
     </div>
   )
 }
-
 export function Alerta({ tipo = 'erro', children }: { tipo?: 'erro' | 'sucesso' | 'info'; children: React.ReactNode }) {
   const Icone = tipo === 'sucesso' ? CheckCircle2 : AlertCircle
   return (

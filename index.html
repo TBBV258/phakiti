@@ -8,12 +8,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Phakiti — Plataforma SaaS de Microcrédito para Moçambique</title>
     <meta name="description" content="Plataforma SaaS completa para operadores de microcrédito registados no Banco de Moçambique. Gestão de clientes, empréstimos, pagamentos, garantias e relatórios. Conforme com Aviso 8 e 9/GBM/2020." />
-    <meta name="theme-color" content="#0a0a0a" />
+    <meta name="theme-color" content="#006066" />
     <meta property="og:title" content="Phakiti — Microcrédito em Moçambique" />
     <meta property="og:description" content="Plataforma SaaS para operadores de microcrédito. Conforme com a lei moçambicana." />
     <meta property="og:type" content="website" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Aplica o tema guardado antes de desenhar a página (evita piscar claro→escuro) -->
+    <script>
+      try {
+        var t = localStorage.getItem('phakiti-tema')
+        if (t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

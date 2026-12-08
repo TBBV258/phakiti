@@ -87,8 +87,17 @@ export default function RegistarPage() {
   return (
     <AuthLayout
       titulo="Criar conta no Phakiti"
+      etiqueta="Teste gratuito de 45 dias"
+      rodape={
+        <>
+          Já tem conta?{' '}
+          <Link to="/login" className="font-semibold text-primary hover:underline">
+            Entrar
+          </Link>
+        </>
+      }
       descricao={
-        <span className="mt-2 block space-y-1">
+        <span className="mt-1 inline-flex flex-col items-start gap-1 text-left">
           {VANTAGENS.map((v) => (
             <span key={v} className="flex items-center gap-2">
               <CheckCircle2 size={14} className="text-primary shrink-0" />
@@ -157,18 +166,12 @@ export default function RegistarPage() {
           </span>
         </label>
         {formState.errors.aceito && <p className="text-xs text-destructive">{formState.errors.aceito.message}</p>}
-        <Button type="submit" className="w-full" disabled={formState.isSubmitting}>
+        <Button type="submit" className="h-11 w-full" disabled={formState.isSubmitting}>
           {formState.isSubmitting && <Loader2 size={16} className="mr-2 animate-spin" />}
           Criar conta grátis
         </Button>
         <p className="text-center text-xs text-muted-foreground">
           Os dados da instituição (NUIT, registo no Banco de Moçambique e contactos) são pedidos no primeiro acesso.
-        </p>
-        <p className="text-center text-sm text-muted-foreground">
-          Já tem conta?{' '}
-          <Link to="/login" className="text-primary hover:underline">
-            Entrar
-          </Link>
         </p>
       </form>
     </AuthLayout>

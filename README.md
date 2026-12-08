@@ -1,5 +1,7 @@
 # Phakiti - Plataforma SaaS de Microcrédito para Moçambique
 
+**Autor:** Ivan Paulo Cossa
+
 Plataforma SaaS moderna, multi-instituição (multi-tenant) e compatível com as normas do **Banco de Moçambique** (Avisos 8/GBM/2020, 9/GBM/2020 e 10/GBM/2020, Lei n.º 20/2020). Desenvolvida em **React 19 + TypeScript + Vite + Tailwind CSS 4 + shadcn/ui** ligada ao **Supabase**.
 
 ---
@@ -60,18 +62,15 @@ O protótipo [superadmin/superadmin.html](file:///P:/superadmin/superadmin.html)
 
 ## 🎨 3. Design System e Identidade Visual
 
-Os protótipos estabelecem uma paleta cromática distinta e profissional, integrada nos tokens semânticos do Tailwind CSS:
+A paleta segue o logótipo do Phakiti e está definida como tokens em src/index.css, com **tema claro e escuro** (o utilizador escolhe claro, escuro ou o do sistema; a escolha fica guardada no dispositivo):
 
-* **Navy Blue Principal (#0D2B6E, #1A3F8F)**: Transmite solidez e confiança bancária na navegação e cabeçalhos.
-* **Gold / Dourado (#C9A227, #E8BB3A)**: Destaque de métricas premium, acções primárias e indicadores de destaque financeiro.
-* **Badges Semânticos**:
-  * adge-ok (#E6F4EA / #1B6B35): "Activo", "Em dia", "Liquidado".
-  * adge-warn (#FEF3C7 / #92400E): "Atenção", "Em Análise", "Trial".
-  * adge-danger (#FEE2E2 / #9B1C1C): "Incumprimento", "Urgente", "Risco Alto".
-  * adge-info (#EBF4FF / #1E40AF): "Administrador", "Simples", "Online".
+* **Verde-petróleo (#006066)**: cor primária — botões, ligações e item activo do menu.
+* **Petróleo escuro (#264044)**: marca e texto de destaque.
+* **Dourado (#F7B500)**: acento do logótipo, usado com moderação (ex.: PAR 30 nos gráficos).
+* **Superfícies claras (#F6FAFA / #FFFFFF)** e, no tema escuro, petróleo profundo (#0D1314 / #141C1E).
+* **Tipos de letra**: Wix Madefor Display (títulos), Instrument Sans (texto) e Red Hat Mono (valores e códigos), alojados com a app para funcionarem offline.
 
 ---
-
 ## 🛠️ 4. Regras Obrigatórias de Desenvolvimento (AGENTS.md)
 
 * **Moeda e Cálculos Financeiros**: Sempre **MZN** (Meticais). Usar estritamente decimal.js (através de src/lib/money.ts). **Nunca** usar o tipo primitivo 
@@ -102,3 +101,9 @@ A aplicação estará acessível em http://localhost:5173:
 * / — Landing Page institucional com adesão ao teste de 45 dias
 * /app — Portal da Instituição de Microcrédito (SaaS)
 * /superadmin — Portal Central de Administração da Plataforma
+
+---
+
+## ✍️ Autor
+
+**Ivan Paulo Cossa** — concepção e desenvolvimento do Phakiti.
