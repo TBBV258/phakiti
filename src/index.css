@@ -193,3 +193,83 @@ h3 {
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
 }
+
+/* ---------- Landing: efeitos interactivos ---------- */
+
+/* Foco de luz que segue o cursor */
+.landing-foco {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 30%),
+    color-mix(in oklab, var(--primary) 16%, transparent),
+    transparent 70%
+  );
+}
+
+/* Brilho dentro dos cartões na posição do cursor */
+.cartao-brilho {
+  position: relative;
+  overflow: hidden;
+}
+.cartao-brilho::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    260px circle at var(--cx, 50%) var(--cy, 0%),
+    color-mix(in oklab, var(--primary) 18%, transparent),
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.cartao-brilho:hover::before {
+  opacity: 1;
+}
+.cartao-brilho > * {
+  position: relative;
+}
+
+/* Texto com gradiente da marca */
+.texto-gradiente {
+  background: linear-gradient(100deg, var(--primary), var(--dourado));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Moedas a flutuar no hero */
+@keyframes flutuar {
+  50% {
+    translate: 0 -14px;
+  }
+}
+.moeda {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, #ffe19a, var(--dourado));
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+  color: #6b4300;
+  font: 700 0.8rem var(--font-display);
+  animation: flutuar 5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-foco {
+    display: none;
+  }
+  .moeda {
+    animation: none;
+  }
+  .landing-raiz * {
+    transition: none !important;
+  }
+}
