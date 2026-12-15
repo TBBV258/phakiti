@@ -25,6 +25,16 @@ interface Formulario {
 }
 
 const METODOS: Record<MetodoAmortizacao, string> = { flat: 'Flat', saldo_devedor: 'Saldo devedor', price: 'Price' }
+
+/** Explicação curta de cada método, mostrada no formulário. */
+const EXPLICACAO_METODO: Record<MetodoAmortizacao, string> = {
+  flat:
+    'Os juros são calculados sempre sobre o valor inicial do empréstimo. A prestação é igual do início ao fim. É o mais simples, mas o custo total de juros é o mais alto.',
+  saldo_devedor:
+    'O capital é pago em partes iguais e os juros são calculados sobre o que ainda falta pagar. A prestação começa mais alta e vai diminuindo.',
+  price:
+    'Prestação fixa (sistema francês). No início paga-se mais juros e menos capital; no fim, o contrário. Os juros incidem sobre o saldo em dívida.',
+}
 const PERIODICIDADES: Record<PeriodicidadePrestacao, string> = {
   semanal: 'Semanal',
   quinzenal: 'Quinzenal',
@@ -175,6 +185,7 @@ export default function ProdutosPage() {
             <select className={seleccao} value={form.metodo} onChange={(e) => alterar('metodo', e.target.value as MetodoAmortizacao)}>
               {Object.entries(METODOS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
             </select>
+            <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{EXPLICACAO_METODO[form.metodo]}</p>
           </div>
           <div><Label>Periodicidade</Label>
             <select className={seleccao} value={form.periodicidade} onChange={(e) => alterar('periodicidade', e.target.value as PeriodicidadePrestacao)}>

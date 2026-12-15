@@ -23,7 +23,7 @@ export function usePagamentos() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('pagamentos')
-        .select('*, emprestimo:emprestimos(id,numero,cliente:clientes(id,nome),grupo:grupos(id,nome))')
+        .select('*, emprestimo:emprestimos!pagamentos_emprestimo_inst_fk(id,numero,cliente:clientes(id,nome),grupo:grupos(id,nome))')
         .order('criado_em', { ascending: false })
         .limit(300)
       if (error) throw erroBD(error)
