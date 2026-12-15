@@ -24,16 +24,18 @@ export default function PagamentosPage() {
   const estornar = useEstornarPagamento()
   const [emprestimoId, setEmprestimoId] = useState('')
   const [valor, setValor] = useState('')
-  const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().slice(0, 10))
+  const [dataPagamento, setDataPagamento] = useState('')
   const [referencia, setReferencia] = useState('')
   const [ficheiro, setFicheiro] = useState<File | null>(null)
   const [motivoEstorno, setMotivoEstorno] = useState('')
   const [estornoId, setEstornoId] = useState('')
+  const [chaveIdempotencia, setChaveIdempotencia] = useState('')
   const [erro, setErro] = useState('')
 
   async function submeter() {
     setErro('')
     if (!emprestimoId) return setErro('Seleccione o empréstimo.')
+    if (!dataPagamento) return setErro('Indique a data do pagamento.')
     if (!ficheiro) return setErro('Anexe o comprovativo.')
     let montante: Decimal
     try {
@@ -44,16 +46,20 @@ export default function PagamentosPage() {
       return
     }
     try {
+      const chave = chaveIdempotencia || crypto.randomUUID()
+      setChaveIdempotencia(chave)
       await registar.mutateAsync({
         emprestimoId,
         valor: montante.toFixed(2),
         dataPagamento,
         referencia,
+        chaveIdempotencia: chave,
         ficheiro,
       })
       setValor('')
       setReferencia('')
       setFicheiro(null)
+      setChaveIdempotencia('')
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível registar o pagamento.')
     }
@@ -123,6 +129,7 @@ export default function PagamentosPage() {
             <div>
               <p className="font-semibold">{p.emprestimo?.cliente?.nome ?? p.emprestimo?.grupo?.nome ?? 'Empréstimo'}</p>
               <p className="text-sm text-muted-foreground">
+                {p.tipo === 'estorno' ? 'Estorno · ' : ''}
                 {p.emprestimo?.numero ?? p.emprestimo_id.slice(0, 8)} · {p.data_pagamento} · {p.estado}
               </p>
               <p className="mt-1 font-mono font-bold text-primary">{formatMZN(new Decimal(p.valor))}</p>
@@ -138,7 +145,7 @@ export default function PagamentosPage() {
                   <CheckCircle2 size={15} /> Confirmar
                 </Button>
               )}
-              {p.estado === 'confirmado' && tem('pagamentos.confirmar') && (
+              {p.tipo === 'normal' && p.estado === 'confirmado' && tem('pagamentos.confirmar') && (
                 <Button size="sm" variant="outline" onClick={() => setEstornoId(p.id)}>
                   <RotateCcw size={15} /> Estornar
                 </Button>

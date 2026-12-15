@@ -95,6 +95,10 @@ export default function ProdutosPage() {
 
   async function submeter() {
     if (!form) return
+    if (!form.id) {
+      setErro('Seleccione um produto predefinido para editar.')
+      return
+    }
     const problema = validar(form)
     if (problema) {
       setErro(problema)

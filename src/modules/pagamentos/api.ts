@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
-import { carregarFicheiro } from '@/lib/documentos'
+import { carregarFicheiro, limparFicheiro } from '@/lib/documentos'
 import type { Pagamento } from './tipos'
 
 export const CHAVES_PAGAMENTOS = {
@@ -67,10 +67,10 @@ export function useRegistarPagamento(instituicaoId: string) {
       valor: string
       dataPagamento: string
       referencia: string
+      chaveIdempotencia: string
       ficheiro: File
     }) => {
       const caminho = await carregarFicheiro(instituicaoId, 'pagamentos', dados.emprestimoId, dados.ficheiro)
-      const chave = crypto.randomUUID()
       const { data, error } = await supabase.rpc('registar_pagamento', {
         p_emprestimo_id: dados.emprestimoId,
         p_valor: dados.valor,
@@ -78,13 +78,21 @@ export function useRegistarPagamento(instituicaoId: string) {
         p_comprovativo_path: caminho,
         p_nome_ficheiro: dados.ficheiro.name,
         p_referencia_externa: dados.referencia.trim() || null,
-        p_chave_idempotencia: chave,
+        p_chave_idempotencia: dados.chaveIdempotencia,
       })
       if (error) {
-        // Remove o comprovativo quando o registo do pagamento foi recusado.
-        await import('@/lib/documentos').then(({ apagarFicheiro }) => apagarFicheiro(caminho))
+        // O registo foi recusado: não deixar o comprovativo órfão no Storage.
+        await limparFicheiro(caminho)
         throw erroBD(error)
       }
+      const { data: pagamento, error: erroConsulta } = await supabase
+        .from('pagamentos')
+        .select('comprovativo_path')
+        .eq('id', data)
+        .single()
+      if (erroConsulta) throw erroBD(erroConsulta)
+      // Repetição com a mesma chave: o pagamento já tinha outro comprovativo; remover a cópia nova.
+      if (pagamento.comprovativo_path !== caminho) await limparFicheiro(caminho)
       return data as string
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_PAGAMENTOS.lista }),

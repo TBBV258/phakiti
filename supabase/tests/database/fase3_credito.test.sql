@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('a1000000-0000-0000-0000-000000000001', 'admin.credito@teste.mz'),
@@ -54,19 +54,19 @@ select is(
 insert into public.clientes (id, nome, bi_numero, nuit, telefone) values
   ('c2000000-0000-0000-0000-000000000001', 'Cliente Crédito', '210100123456A', '210100123', '+258841234567');
 
-insert into public.produtos_credito
-  (id, codigo, nome, metodo_amortizacao, periodicidade, taxa_mensal, prazo_min, prazo_max,
-   montante_min, montante_max, exige_garantia)
-values
-  ('f2000000-0000-0000-0000-000000000001', 'MICRO', 'Microcrédito',
-   'flat', 'mensal', 0.05, 1, 24, 1000, 500000, true);
-
--- 4. Produto pertence à instituição
+-- 4. Produto predefinido pertence à instituição e não pode ser criado pelo utilizador
 select is(
   (select instituicao_id from public.produtos_credito
-   where id = 'f2000000-0000-0000-0000-000000000001'),
+   where instituicao_id = 'a2000000-0000-0000-0000-000000000001' and codigo = 'SOLIDARIO'),
   'a2000000-0000-0000-0000-000000000001'::uuid,
-  'Produto isolado na instituição');
+  'Produto predefinido isolado na instituição');
+select throws_ok(
+  $$insert into public.produtos_credito
+      (codigo, nome, metodo_amortizacao, periodicidade, taxa_mensal, prazo_min, prazo_max,
+       montante_min, montante_max)
+    values ('NOVO', 'Produto novo', 'flat', 'mensal', 0.01, 1, 12, 100, 1000)$$,
+  '42501', null,
+  'Utilizador não cria produtos fora da lista predefinida');
 
 insert into public.emprestimos
   (id, cliente_id, produto_id, valor_principal, taxa_mensal, metodo_amortizacao,
@@ -74,7 +74,8 @@ insert into public.emprestimos
 values
   ('e2000000-0000-0000-0000-000000000001',
    'c2000000-0000-0000-0000-000000000001',
-   'f2000000-0000-0000-0000-000000000001',
+   (select id from public.produtos_credito
+    where instituicao_id = 'a2000000-0000-0000-0000-000000000001' and codigo = 'SOLIDARIO'),
    10000, 0.05, 'flat', 'mensal', 10, current_date + 30, 'Capital de giro');
 
 -- 4b. Guarda do fluxo: não se aprova por update directo nem se criam prestações à mão

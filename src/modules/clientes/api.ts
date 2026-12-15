@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
-import { apagarFicheiro, carregarFicheiro } from '@/lib/documentos'
+import { carregarFicheiro, limparFicheiro } from '@/lib/documentos'
 import type { Cliente, ClienteDocumento, ClienteReferencia, TipoDocumentoCliente } from './tipos'
 import type { DadosCliente } from './validacao'
 
@@ -132,7 +132,7 @@ export function useCarregarDocumentoCliente(instituicaoId: string, clienteId: st
       })
       if (error) {
         // não deixa ficheiros órfãos no Storage
-        await apagarFicheiro(caminho)
+        await limparFicheiro(caminho)
         throw erroBD(error)
       }
     },
@@ -167,7 +167,7 @@ export function useApagarDocumentoCliente(clienteId: string) {
       const { data, error } = await supabase.from('cliente_documentos').delete().eq('id', doc.id).select('id')
       if (error) throw erroBD(error)
       if (!data?.length) throw new Error('Não é possível apagar: o documento já foi verificado ou não tem permissão.')
-      await apagarFicheiro(doc.ficheiro_path)
+      await limparFicheiro(doc.ficheiro_path)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: CHAVES.documentos(clienteId) })

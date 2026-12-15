@@ -29,6 +29,8 @@ export async function carregarFicheiro(
   entidadeId: string,
   ficheiro: File,
 ): Promise<string> {
+  const erroFicheiro = validarFicheiro(ficheiro)
+  if (erroFicheiro) throw new Error(erroFicheiro)
   const caminho = `${instituicaoId}/${pasta}/${entidadeId}/${crypto.randomUUID()}.${extensao(ficheiro)}`
   const { error } = await supabase.storage
     .from(BUCKET_DOCUMENTOS)
@@ -38,7 +40,20 @@ export async function carregarFicheiro(
 }
 
 export async function apagarFicheiro(caminho: string): Promise<void> {
-  await supabase.storage.from(BUCKET_DOCUMENTOS).remove([caminho])
+  const { error } = await supabase.storage.from(BUCKET_DOCUMENTOS).remove([caminho])
+  if (error) throw new Error(`Falha ao apagar o ficheiro: ${error.message}`)
+}
+
+/**
+ * Limpeza sem falhar: usada para remover ficheiros órfãos depois de um erro ou
+ * depois de a linha na base já ter sido apagada. Não esconde o erro original.
+ */
+export async function limparFicheiro(caminho: string): Promise<void> {
+  try {
+    await apagarFicheiro(caminho)
+  } catch (e) {
+    console.warn('Não foi possível remover o ficheiro do armazenamento:', caminho, e)
+  }
 }
 
 /** URL assinada de curta duração (2 minutos) para ver/descarregar */

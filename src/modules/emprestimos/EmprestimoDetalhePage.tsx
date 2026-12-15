@@ -149,7 +149,7 @@ export default function EmprestimoDetalhePage() {
         <Card className="p-5">
           <h2 className="font-semibold">Plano de prestações</h2>
           <div className="mt-3 max-h-96 overflow-auto">
-            <table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">N.º</th><th className="p-2">Vencimento</th><th className="p-2 text-right">Capital</th><th className="p-2 text-right">Juros</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Saldo</th></tr></thead>
+            <table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">N.º</th><th className="p-2">Vencimento</th><th className="p-2 text-right">Capital</th><th className="p-2 text-right">Juros</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Saldo após prestação</th></tr></thead>
               <tbody>{prestacoes.map((p) => <tr key={p.id} className="border-b border-border/60"><td className="p-2">{p.numero}</td><td className="p-2">{p.data_vencimento}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.capital)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.juros)))}</td><td className="p-2 text-right font-semibold">{formatMZN(new Decimal(String(p.total)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.saldo)))}</td></tr>)}</tbody>
             </table>
           </div>

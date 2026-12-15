@@ -36,6 +36,7 @@ export interface ProdutoCredito {
   montante_min: string
   montante_max: string
   exige_garantia: boolean
+  predefinido: boolean
   criado_em: string
 }
 

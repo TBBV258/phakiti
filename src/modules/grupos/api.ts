@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
-import { apagarFicheiro, carregarFicheiro } from '@/lib/documentos'
+import { carregarFicheiro, limparFicheiro } from '@/lib/documentos'
 import type { EstadoGrupo, Grupo, GrupoDocumento, GrupoMembro, PapelMembroGrupo, TipoDocumentoGrupo } from './tipos'
 
 export const CHAVES_GRUPO = {
@@ -220,7 +220,7 @@ export function useCarregarDocumentoGrupo(instituicaoId: string, grupoId: string
         tamanho_bytes: p.ficheiro.size,
       })
       if (error) {
-        await apagarFicheiro(caminho)
+        await limparFicheiro(caminho)
         throw erroBD(error)
       }
     },
@@ -251,7 +251,7 @@ export function useApagarDocumentoGrupo(grupoId: string) {
       const { data, error } = await supabase.from('grupo_documentos').delete().eq('id', doc.id).select('id')
       if (error) throw erroBD(error)
       if (!data?.length) throw new Error('Não é possível apagar: o documento já foi verificado ou não tem permissão.')
-      await apagarFicheiro(doc.ficheiro_path)
+      await limparFicheiro(doc.ficheiro_path)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_GRUPO.documentos(grupoId) }),
   })
