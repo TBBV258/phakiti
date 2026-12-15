@@ -28,6 +28,7 @@ import SimuladorPage from '@/modules/emprestimos/SimuladorPage'
 import EmprestimoDetalhePage from '@/modules/emprestimos/EmprestimoDetalhePage'
 import ProdutosPage from '@/modules/emprestimos/ProdutosPage'
 import PagamentosPage from '@/modules/pagamentos/PagamentosPage'
+import SuperAdminPage from '@/modules/superadmin/SuperAdminPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -122,7 +123,7 @@ export default function App() {
               path="/superadmin/*"
               element={
                 <RotaProtegida papeis={['super_admin']}>
-                  <EmDesenvolvimento nome="Super Admin — Fase 8" />
+                  <SuperAdminPage />
                 </RotaProtegida>
               }
             />

@@ -1,9 +1,9 @@
 import { useMemo } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -82,12 +82,6 @@ function Formulario({ grupo }: { grupo: Grupo | null }) {
         titulo={novo ? 'Novo grupo solidário' : `Editar: ${grupo.nome}`}
         descricao={novo ? 'Depois de criar o grupo adicione os membros e carregue a acta e o termo de responsabilidade.' : undefined}
       >
-        <Button variant="ghost" asChild>
-          <Link to={voltar}>
-            <ArrowLeft size={16} className="mr-2" />
-            Voltar
-          </Link>
-        </Button>
       </CabecalhoPagina>
 
       <Card>

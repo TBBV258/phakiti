@@ -1,7 +1,7 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Download, FileSpreadsheet, Loader2, RotateCcw, Upload } from 'lucide-react'
+import { Download, FileSpreadsheet, Loader2, RotateCcw, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CabecalhoPagina, Etiqueta } from '@/components/formulario'
@@ -107,12 +107,6 @@ export default function ImportarClientesPage() {
         titulo="Importar clientes"
         descricao="Registe muitos clientes de uma vez a partir de uma folha de Excel preenchida."
       >
-        <Button variant="outline" asChild>
-          <Link to="/app/clientes">
-            <ArrowLeft size={16} className="mr-2" />
-            Clientes
-          </Link>
-        </Button>
       </CabecalhoPagina>
 
       {erro && (

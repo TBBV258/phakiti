@@ -80,7 +80,12 @@ export interface OpcoesDocumento {
   instituicao?: Pick<Instituicao, 'nome' | 'nuit' | 'morada' | 'contacto' | 'nr_registo_bm'> | null
   /** Nota fixa no rodapé de todas as páginas (ex.: aviso legal) */
   notaRodape?: string
+  /** O documento é composto por vias (ver iniciarVia); o cabeçalho só é desenhado em cada via */
+  porVias?: boolean
 }
+
+/** Vias dos documentos fiscais (recibos, facturas): o original fica com o cliente. */
+export const VIAS_FISCAIS = ['Original', 'Duplicado'] as const
 
 export interface ColunaTabela {
   titulo: string
@@ -102,6 +107,10 @@ export class DocumentoPdf {
   y = 0
   private readonly opcoes: OpcoesDocumento
   private readonly logo: Logo | null
+  /** Via actual (ex.: "Original") e via de cada página, para o rodapé */
+  private via: string | null = null
+  private readonly viaPorPagina: (string | null)[] = []
+  private paginaEmBranco = false
 
   private constructor(pdf: JsPDF, opcoes: OpcoesDocumento, logo: Logo | null) {
     this.pdf = pdf
@@ -114,7 +123,8 @@ export class DocumentoPdf {
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', compress: true })
     pdf.setProperties({ title: textoPdf(opcoes.titulo), creator: 'Phakiti' })
     const doc = new DocumentoPdf(pdf, opcoes, logo)
-    doc.cabecalho(false)
+    if (opcoes.porVias) doc.paginaEmBranco = true
+    else doc.cabecalho(false)
     return doc
   }
 
@@ -136,6 +146,7 @@ export class DocumentoPdf {
 
   /** Cabeçalho: logótipo + nome à esquerda, instituição à direita, título por baixo. */
   private cabecalho(compacto: boolean) {
+    this.viaPorPagina[this.pdf.getNumberOfPages() - 1] = this.via
     const { titulo, subtitulo, referencia, instituicao } = this.opcoes
     const alturaLogo = compacto ? 8 : 13
     let xNome = MARGEM
@@ -176,16 +187,32 @@ export class DocumentoPdf {
 
     if (compacto) {
       this.fonte(8, 'normal', CORES_PDF.cinza)
-      this.escrever(titulo + (referencia ? ` · ${referencia}` : ''), MARGEM, yLinha + 5)
+      this.escrever(
+        titulo + (referencia ? ` · ${referencia}` : '') + (this.via ? ` · ${this.via.toUpperCase()}` : ''),
+        MARGEM,
+        yLinha + 5,
+      )
       this.y = yLinha + 11
       return
     }
 
     this.fonte(15, 'bold', CORES_PDF.marca)
     this.escrever(titulo, MARGEM, yLinha + 10)
+    let yRef = yLinha + 10
+    if (this.via) {
+      // selo da via (ORIGINAL / DUPLICADO)
+      const rotulo = textoPdf(this.via.toUpperCase())
+      this.fonte(9, 'bold', CORES_PDF.primaria)
+      const largura = this.pdf.getTextWidth(rotulo) + 8
+      this.cor(CORES_PDF.primaria, 'traco')
+      this.pdf.setLineWidth(0.5)
+      this.pdf.roundedRect(DIREITA - largura, yLinha + 4.5, largura, 7.5, 1.5, 1.5, 'S')
+      this.pdf.text(rotulo, DIREITA - largura / 2, yLinha + 9.6, { align: 'center' })
+      yRef = yLinha + 16.5
+    }
     if (referencia) {
       this.fonte(9, 'bold', CORES_PDF.primaria)
-      this.escrever(referencia, DIREITA, yLinha + 10, { align: 'right' })
+      this.escrever(referencia, DIREITA, yRef, { align: 'right' })
     }
     this.y = yLinha + 10
     if (subtitulo) {
@@ -195,6 +222,17 @@ export class DocumentoPdf {
       this.y += 5 + (linhas.length - 1) * 3.8
     }
     this.y += 8
+  }
+
+  /**
+   * Começa uma via do documento (Original, Duplicado…). A primeira via usa a
+   * página já aberta; as seguintes começam numa página nova com cabeçalho completo.
+   */
+  iniciarVia(nome: string) {
+    this.via = nome
+    if (this.paginaEmBranco) this.paginaEmBranco = false
+    else this.pdf.addPage()
+    this.cabecalho(false)
   }
 
   /** Muda de página se o bloco seguinte não couber. */
@@ -341,14 +379,24 @@ export class DocumentoPdf {
       hour: '2-digit',
       minute: '2-digit',
     })
+    // paginação contada dentro de cada via
+    const paginas = Array.from({ length: total }, (_, i) => this.viaPorPagina[i] ?? null)
     for (let p = 1; p <= total; p++) {
       this.pdf.setPage(p)
+      const via = paginas[p - 1]
+      const daVia = paginas.map((v, i) => ({ v, i })).filter((x) => x.v === via)
+      const n = daVia.findIndex((x) => x.i === p - 1) + 1
       this.cor(CORES_PDF.linha, 'traco')
       this.pdf.setLineWidth(0.2)
       this.pdf.line(MARGEM, ALTURA - 15, DIREITA, ALTURA - 15)
       this.fonte(7, 'normal', CORES_PDF.cinza)
       this.escrever(`Documento interno emitido pelo Phakiti em ${emitido}`, MARGEM, ALTURA - 10.5)
-      this.escrever(`Página ${p} de ${total}`, DIREITA, ALTURA - 10.5, { align: 'right' })
+      this.escrever(
+        `${via ? `${via} · ` : ''}Página ${n} de ${daVia.length}`,
+        DIREITA,
+        ALTURA - 10.5,
+        { align: 'right' },
+      )
       if (this.opcoes.notaRodape) this.escrever(this.opcoes.notaRodape, MARGEM, ALTURA - 7, { maxWidth: DIREITA - MARGEM - 25 })
     }
     this.pdf.save(nomeFicheiro)

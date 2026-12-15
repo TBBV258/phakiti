@@ -1,7 +1,7 @@
 /** Recibo de pagamento em PDF, sobre o modelo comum de src/lib/pdf.ts */
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
-import { CORES_PDF, DocumentoPdf, dataPdf } from '@/lib/pdf'
+import { CORES_PDF, DocumentoPdf, VIAS_FISCAIS, dataPdf } from '@/lib/pdf'
 import { Decimal, formatMZN } from '@/lib/money'
 import type { Instituicao } from '@/lib/tipos'
 import type { Pagamento } from './tipos'
@@ -44,63 +44,68 @@ export async function gerarRecibo(dados: {
     instituicao: dados.instituicao,
     // TODO(confirmar): requisitos fiscais do recibo (série, IVA/isenção, menções obrigatórias)
     notaRodape: 'TODO(confirmar) menções fiscais obrigatórias do recibo.',
+    porVias: true,
   })
 
-  doc.seccao('Dados do pagamento')
-  doc.campos([
-    ['Recebido de', pagador],
-    ['Empréstimo', p.emprestimo?.numero ?? p.emprestimo_id.slice(0, 8)],
-    ['Data do pagamento', dataPdf(p.data_pagamento)],
-    ['Data de emissão', dataPdf(recibo.emitido_em)],
-    ['Referência', p.referencia_externa ?? '-'],
-    ['Estado', p.estado === 'estornado' ? 'Estornado (anulado)' : 'Confirmado'],
-  ])
-  doc.destaque('Valor recebido', formatMZN(new Decimal(p.valor)))
+  // Original para o cliente, duplicado para o arquivo da instituição
+  for (const via of VIAS_FISCAIS) {
+    doc.iniciarVia(via)
+    doc.seccao('Dados do pagamento')
+    doc.campos([
+      ['Recebido de', pagador],
+      ['Empréstimo', p.emprestimo?.numero ?? p.emprestimo_id.slice(0, 8)],
+      ['Data do pagamento', dataPdf(p.data_pagamento)],
+      ['Data de emissão', dataPdf(recibo.emitido_em)],
+      ['Referência', p.referencia_externa ?? '-'],
+      ['Estado', p.estado === 'estornado' ? 'Estornado (anulado)' : 'Confirmado'],
+    ])
+    doc.destaque('Valor recebido', formatMZN(new Decimal(p.valor)))
 
-  if (alocacoes.length > 0) {
-    doc.seccao('Imputação às prestações')
-    const total = alocacoes.reduce(
-      (s, a) => ({
-        mora: s.mora.plus(a.mora),
-        juros: s.juros.plus(a.juros),
-        capital: s.capital.plus(a.capital),
-      }),
-      { mora: new Decimal(0), juros: new Decimal(0), capital: new Decimal(0) },
-    )
-    doc.tabela(
-      [
-        { titulo: 'Prestação', largura: 22 },
-        { titulo: 'Vencimento', largura: 28 },
-        { titulo: 'Mora', largura: 30, alinhar: 'right' },
-        { titulo: 'Juros', largura: 30, alinhar: 'right' },
-        { titulo: 'Capital', largura: 30, alinhar: 'right' },
-        { titulo: 'Total', largura: 32, alinhar: 'right' },
-      ],
-      [
-        ...alocacoes.map((a) => ({
-          celulas: [
-            a.prestacao ? `N.º ${a.prestacao.numero}` : '-',
-            a.prestacao ? dataPdf(a.prestacao.data_vencimento) : '-',
-            formatMZN(new Decimal(a.mora)),
-            formatMZN(new Decimal(a.juros)),
-            formatMZN(new Decimal(a.capital)),
-            formatMZN(new Decimal(a.mora).plus(a.juros).plus(a.capital)),
-          ],
-        })),
-        {
-          celulas: ['Total', '', formatMZN(total.mora), formatMZN(total.juros), formatMZN(total.capital), formatMZN(total.mora.plus(total.juros).plus(total.capital))],
-          negrito: true,
-        },
-      ],
-    )
-  }
+    if (alocacoes.length > 0) {
+      doc.seccao('Imputação às prestações')
+      const total = alocacoes.reduce(
+        (s, a) => ({
+          mora: s.mora.plus(a.mora),
+          juros: s.juros.plus(a.juros),
+          capital: s.capital.plus(a.capital),
+        }),
+        { mora: new Decimal(0), juros: new Decimal(0), capital: new Decimal(0) },
+      )
+      doc.tabela(
+        [
+          { titulo: 'Prestação', largura: 22 },
+          { titulo: 'Vencimento', largura: 28 },
+          { titulo: 'Mora', largura: 30, alinhar: 'right' },
+          { titulo: 'Juros', largura: 30, alinhar: 'right' },
+          { titulo: 'Capital', largura: 30, alinhar: 'right' },
+          { titulo: 'Total', largura: 32, alinhar: 'right' },
+        ],
+        [
+          ...alocacoes.map((a) => ({
+            celulas: [
+              a.prestacao ? `N.º ${a.prestacao.numero}` : '-',
+              a.prestacao ? dataPdf(a.prestacao.data_vencimento) : '-',
+              formatMZN(new Decimal(a.mora)),
+              formatMZN(new Decimal(a.juros)),
+              formatMZN(new Decimal(a.capital)),
+              formatMZN(new Decimal(a.mora).plus(a.juros).plus(a.capital)),
+            ],
+          })),
+          {
+            celulas: ['Total', '', formatMZN(total.mora), formatMZN(total.juros), formatMZN(total.capital), formatMZN(total.mora.plus(total.juros).plus(total.capital))],
+            negrito: true,
+          },
+        ],
+      )
+    }
 
-  if (p.estado === 'estornado') {
-    doc.paragrafo('Este recibo não é válido como prova de pagamento: o valor foi estornado.', {
-      negrito: true,
-      cor: CORES_PDF.negativo,
-    })
+    if (p.estado === 'estornado') {
+      doc.paragrafo('Este recibo não é válido como prova de pagamento: o valor foi estornado.', {
+        negrito: true,
+        cor: CORES_PDF.negativo,
+      })
+    }
+    doc.assinaturas(['O cliente', 'O caixa / pela instituição'])
   }
-  doc.assinaturas(['O cliente', 'O caixa / pela instituição'])
   doc.guardar(`Recibo-${recibo.numero}.pdf`)
 }

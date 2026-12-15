@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ArrowLeft, Loader2 } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -101,12 +101,6 @@ function Formulario({ cliente }: { cliente: Cliente | null }) {
         titulo={novo ? 'Novo cliente' : `Editar: ${cliente.nome}`}
         descricao="Campos com * são obrigatórios. BI e NUIT não podem repetir-se na instituição."
       >
-        <Button variant="ghost" asChild>
-          <Link to={voltar}>
-            <ArrowLeft size={16} className="mr-2" />
-            Voltar
-          </Link>
-        </Button>
       </CabecalhoPagina>
 
       {!podeGuardar && <Alerta tipo="info">O seu perfil só permite consultar clientes.</Alerta>}

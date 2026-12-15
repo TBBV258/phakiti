@@ -1,7 +1,7 @@
 // Estrutura comum das páginas legais (Termos e Privacidade)
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, ArrowLeft } from 'lucide-react'
 import { Logo } from '@/modules/auth/componentes'
 import { AlternarTema } from '@/components/tema'
 import { DATA_LEGAL } from './constantes'
@@ -32,6 +32,13 @@ export function LayoutLegal({
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
           <Logo />
           <nav className="flex items-center gap-4 text-sm">
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(import.meta.env.BASE_URL))}
+              className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft size={16} /> Voltar
+            </button>
             <Link to="/termos" className="text-muted-foreground hover:text-foreground">
               Termos
             </Link>

@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AlertTriangle, ArrowLeft, CheckCircle2, Pencil, Trash2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -320,12 +320,6 @@ export default function ClienteDetalhePage() {
         }
         descricao="O histórico de empréstimos, pagamentos e classificação aparece aqui a partir da Fase 3."
       >
-        <Button variant="ghost" asChild>
-          <Link to="/app/clientes">
-            <ArrowLeft size={16} className="mr-2" />
-            Clientes
-          </Link>
-        </Button>
         {tem('clientes.editar') && (
           <Button variant="outline" asChild>
             <Link to={`/app/clientes/${c.id}/editar`}>

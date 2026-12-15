@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, Circle, Pencil, Trash2, UserPlus } from 'lucide-react'
+import { CheckCircle2, Circle, Pencil, Trash2, UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -297,12 +297,6 @@ export default function GrupoDetalhePage() {
           </>
         }
       >
-        <Button variant="ghost" asChild>
-          <Link to="/app/grupos">
-            <ArrowLeft size={16} className="mr-2" />
-            Grupos
-          </Link>
-        </Button>
         {tem('clientes.editar') && (
           <Button variant="outline" asChild>
             <Link to={`/app/grupos/${grupo.id}/editar`}>

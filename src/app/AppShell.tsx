@@ -1,5 +1,5 @@
 import React from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   Users,
@@ -13,6 +13,7 @@ import {
   Menu,
   Bell,
   UsersRound,
+  ArrowLeft,
 } from 'lucide-react'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -178,6 +179,30 @@ function useTituloSeccao() {
   return NAV_ITEMS.find((i) => estaActivo(i.href, pathname))?.label ?? 'Início'
 }
 
+/** Botão "Voltar": regressa à janela anterior; sem histórico na app, sobe um nível no caminho. */
+function BotaoVoltar() {
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  if (pathname === '/app' || pathname === '/app/') return null
+  function voltar() {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (idx > 0) navigate(-1)
+    else navigate(pathname.replace(/\/[^/]+\/?$/, '') || '/app')
+  }
+  return (
+    <button
+      type="button"
+      onClick={voltar}
+      aria-label="Voltar à janela anterior"
+      title="Voltar à janela anterior"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md border border-border px-2.5 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <ArrowLeft size={17} />
+      <span className="hidden sm:inline">Voltar</span>
+    </button>
+  )
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [sidebarAberta, setSidebarAberta] = React.useState(false)
   const { perfil, instituicao, licenca } = useAuth()
@@ -209,6 +234,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <SidebarContent aoNavegar={() => setSidebarAberta(false)} />
               </SheetContent>
             </Sheet>
+            <BotaoVoltar />
             <div className="min-w-0">
               <p className="truncate font-display text-lg font-semibold leading-tight">{titulo}</p>
               <p className="truncate text-xs text-muted-foreground lg:hidden">{instituicao?.nome}</p>

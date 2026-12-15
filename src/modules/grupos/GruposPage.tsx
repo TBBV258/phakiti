@@ -1,6 +1,6 @@
 import { useDeferredValue, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowLeft, Plus, Search, Users } from 'lucide-react'
+import { Plus, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -20,12 +20,6 @@ export default function GruposPage() {
   return (
     <div>
       <CabecalhoPagina titulo="Grupos solidários" descricao="Grupos de clientes com responsabilidade solidária pelo crédito.">
-        <Button variant="ghost" asChild>
-          <Link to="/app/clientes">
-            <ArrowLeft size={16} className="mr-2" />
-            Clientes
-          </Link>
-        </Button>
         {tem('clientes.criar') && (
           <Button asChild>
             <Link to="/app/grupos/novo">
