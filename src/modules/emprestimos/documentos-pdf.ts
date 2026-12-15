@@ -107,11 +107,15 @@ export async function gerarPlanoPrestacoes(dados: {
     ['Prazo', `${e.prazo_prestacoes} prestações`],
   ])
 
+  let totalCapital = new Decimal(0)
+  let totalJuros = new Decimal(0)
   let totalDevido = new Decimal(0)
   let totalPago = new Decimal(0)
   let totalAberto = new Decimal(0)
   const linhas: LinhaTabela[] = dados.prestacoes.map((p) => {
     const s = dados.situacao.get(p.id)
+    totalCapital = totalCapital.plus(p.capital)
+    totalJuros = totalJuros.plus(p.juros)
     totalDevido = totalDevido.plus(p.total)
     totalPago = totalPago.plus(s?.pago ?? 0)
     totalAberto = totalAberto.plus(s?.emAberto ?? p.total)
@@ -129,7 +133,7 @@ export async function gerarPlanoPrestacoes(dados: {
     }
   })
   linhas.push({
-    celulas: ['', 'Total', '', '', formatMZN(totalDevido), formatMZN(totalPago), ''],
+    celulas: ['', 'Total', formatMZN(totalCapital), formatMZN(totalJuros), formatMZN(totalDevido), formatMZN(totalPago), ''],
     negrito: true,
   })
 
@@ -146,6 +150,7 @@ export async function gerarPlanoPrestacoes(dados: {
     ],
     linhas,
   )
+  doc.destaque('Ganho previsto (juros)', formatMZN(totalJuros))
   doc.destaque('Valor em dívida', formatMZN(totalAberto))
   doc.guardar(nomeFicheiro('Plano-prestacoes', e.numero ?? e.id.slice(0, 8)))
 }

@@ -6,6 +6,7 @@ import { useAuth } from '@/modules/auth/contexto'
 import { formatMZN, Decimal } from '@/lib/money'
 import { useEmprestimos } from './api'
 import { NOMES_ESTADO_EMPRESTIMO } from './tipos'
+import { jurosPrevistos } from './situacao'
 
 export default function EmprestimosPage() {
   const { tem } = useAuth()
@@ -49,9 +50,18 @@ export default function EmprestimosPage() {
               </div>
               <p className="mt-4 font-semibold">{e.cliente?.nome ?? e.grupo?.nome ?? 'Destinatário por definir'}</p>
               <p className="mt-1 text-sm text-muted-foreground">{e.produto?.nome ?? 'Produto'}</p>
-              <p className="mt-3 font-mono text-lg font-bold text-primary">
-                {formatMZN(new Decimal(String(e.valor_principal)))}
-              </p>
+              <div className="mt-3 flex items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs text-muted-foreground">Capital</p>
+                  <p className="font-mono text-lg font-bold text-primary">{formatMZN(new Decimal(String(e.valor_principal)))}</p>
+                </div>
+                {e.estado !== 'rejeitado' && e.estado !== 'cancelado' && (
+                  <div className="text-right">
+                    <p className="text-xs text-muted-foreground">Ganho (juros)</p>
+                    <p className="font-mono text-sm font-semibold">{formatMZN(jurosPrevistos(e))}</p>
+                  </div>
+                )}
+              </div>
             </Card>
           </Link>
         ))}

@@ -4,7 +4,8 @@
  * a prestação como estava. Valores sempre em Decimal.
  */
 import { Decimal } from '@/lib/money'
-import type { Prestacao } from './tipos'
+import { calcularAmortizacao, type Periodicidade } from '@/lib/amortizacao'
+import type { Emprestimo, Prestacao } from './tipos'
 
 export interface AlocacaoPagamento {
   prestacao_id: string
@@ -18,6 +19,8 @@ export type EstadoPrestacao = 'paga' | 'parcial' | 'vencida' | 'por_vencer'
 
 export interface SituacaoPrestacao {
   pago: Decimal
+  /** Parte dos juros já recebida (líquida de estornos) */
+  jurosPagos: Decimal
   emAberto: Decimal
   estado: EstadoPrestacao
 }
@@ -49,11 +52,13 @@ export function situacaoPrestacoes(
   hoje: string = hojeIso(),
 ): Map<string, SituacaoPrestacao> {
   const pagoPorPrestacao = new Map<string, Decimal>()
+  const jurosPorPrestacao = new Map<string, Decimal>()
   for (const a of alocacoes) {
     if (!a.pagamento || a.pagamento.estado === 'pendente') continue
-    const valor = new Decimal(a.mora).plus(a.juros).plus(a.capital)
-    const sinal = a.pagamento.tipo === 'estorno' ? valor.neg() : valor
-    pagoPorPrestacao.set(a.prestacao_id, (pagoPorPrestacao.get(a.prestacao_id) ?? new Decimal(0)).plus(sinal))
+    const sinal = a.pagamento.tipo === 'estorno' ? -1 : 1
+    const valor = new Decimal(a.mora).plus(a.juros).plus(a.capital).mul(sinal)
+    pagoPorPrestacao.set(a.prestacao_id, (pagoPorPrestacao.get(a.prestacao_id) ?? new Decimal(0)).plus(valor))
+    jurosPorPrestacao.set(a.prestacao_id, (jurosPorPrestacao.get(a.prestacao_id) ?? new Decimal(0)).plus(new Decimal(a.juros).mul(sinal)))
   }
 
   const resultado = new Map<string, SituacaoPrestacao>()
@@ -66,7 +71,55 @@ export function situacaoPrestacoes(
     else if (pago.gt(0)) estado = 'parcial'
     else if (p.data_vencimento < hoje) estado = 'vencida'
     else estado = 'por_vencer'
-    resultado.set(p.id, { pago, emAberto, estado })
+    const jurosPagos = Decimal.max(jurosPorPrestacao.get(p.id) ?? new Decimal(0), 0)
+    resultado.set(p.id, { pago, jurosPagos, emAberto, estado })
   }
   return resultado
+}
+
+/** Data fixa: os juros totais não dependem da data de início do plano */
+const INICIO_REFERENCIA = new Date(2026, 0, 1)
+
+/** Ganho previsto (juros) pelas condições do empréstimo, mesmo antes do desembolso */
+export function jurosPrevistos(e: Pick<Emprestimo, 'metodo_amortizacao' | 'valor_principal' | 'taxa_mensal' | 'prazo_prestacoes' | 'periodicidade'>): Decimal {
+  try {
+    return calcularAmortizacao(
+      e.metodo_amortizacao,
+      new Decimal(e.valor_principal),
+      new Decimal(e.taxa_mensal),
+      e.prazo_prestacoes,
+      INICIO_REFERENCIA,
+      e.periodicidade as Periodicidade,
+    ).totalJuros
+  } catch {
+    return new Decimal(0)
+  }
+}
+
+export interface ResumoGanho {
+  capital: Decimal
+  juros: Decimal
+  totalReceber: Decimal
+  pago: Decimal
+  jurosRecebidos: Decimal
+  emDivida: Decimal
+}
+
+/** Totais do plano: o ganho da instituição são os juros. */
+export function resumoGanho(prestacoes: Prestacao[], situacao: Map<string, SituacaoPrestacao>): ResumoGanho {
+  const zero = new Decimal(0)
+  return prestacoes.reduce<ResumoGanho>(
+    (r, p) => {
+      const s = situacao.get(p.id)
+      return {
+        capital: r.capital.plus(p.capital),
+        juros: r.juros.plus(p.juros),
+        totalReceber: r.totalReceber.plus(p.total),
+        pago: r.pago.plus(s?.pago ?? 0),
+        jurosRecebidos: r.jurosRecebidos.plus(s?.jurosPagos ?? 0),
+        emDivida: r.emDivida.plus(s?.emAberto ?? p.total),
+      }
+    },
+    { capital: zero, juros: zero, totalReceber: zero, pago: zero, jurosRecebidos: zero, emDivida: zero },
+  )
 }

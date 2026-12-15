@@ -10,7 +10,8 @@ import { abrirFicheiro } from '@/lib/documentos'
 import { formatMZN, Decimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { gerarPlanoPrestacoes } from './documentos-pdf'
-import { CORES_ESTADO_PRESTACAO, NOMES_ESTADO_PRESTACAO, situacaoPrestacoes } from './situacao'
+import PagarPrestacao, { type PrestacaoAPagar } from './PagarPrestacao'
+import { CORES_ESTADO_PRESTACAO, NOMES_ESTADO_PRESTACAO, jurosPrevistos, resumoGanho, situacaoPrestacoes } from './situacao'
 import {
   useAlocacoes,
   useAprovacoes,
@@ -31,6 +32,19 @@ export default function EmprestimoDetalhePage() {
   const idsPrestacoes = useMemo(() => prestacoes.map((p) => p.id), [prestacoes])
   const { data: alocacoes = [] } = useAlocacoes(id, idsPrestacoes)
   const situacao = useMemo(() => situacaoPrestacoes(prestacoes, alocacoes), [prestacoes, alocacoes])
+  // valor em aberto acumulado até cada prestação (o servidor paga as mais antigas primeiro)
+  const aPagar = useMemo(() => {
+    const mapa = new Map<string, PrestacaoAPagar>()
+    let acumulado = new Decimal(0)
+    for (const p of [...prestacoes].sort((a, b) => a.numero - b.numero)) {
+      const desta = situacao.get(p.id)?.emAberto ?? new Decimal(0)
+      acumulado = acumulado.plus(desta)
+      if (desta.gt(0)) mapa.set(p.id, { numero: p.numero, valorAte: acumulado, valorDesta: desta })
+    }
+    return mapa
+  }, [prestacoes, situacao])
+  const resumo = useMemo(() => resumoGanho(prestacoes, situacao), [prestacoes, situacao])
+  const [prestacaoAPagar, setPrestacaoAPagar] = useState<PrestacaoAPagar | null>(null)
   const { data: aprovacoes = [] } = useAprovacoes(id)
   const { data: garantias = [] } = useGarantias(id)
   const decidir = usePrestarAprovacao()
@@ -47,6 +61,8 @@ export default function EmprestimoDetalhePage() {
   const [erro, setErro] = useState('')
 
   const [aGerarPdf, setAGerarPdf] = useState(false)
+
+  const podePagar = tem('pagamentos.criar')
 
   if (!emprestimo) return <p className="text-sm text-muted-foreground">A carregar empréstimo…</p>
 
@@ -108,6 +124,40 @@ export default function EmprestimoDetalhePage() {
         <Card className="p-4"><p className="text-xs text-muted-foreground">Método</p><p className="mt-1 font-semibold">{NOMES_METODO[emprestimo.metodo_amortizacao]}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Prazo</p><p className="mt-1 font-semibold">{emprestimo.prazo_prestacoes} prestações</p></Card>
       </div>
+
+      {/* Ganho da instituição: os juros do empréstimo */}
+      {prestacoes.length > 0 ? (
+        <div className="grid gap-4 md:grid-cols-4">
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground">Total a receber</p>
+            <p className="mt-1 font-mono font-bold">{formatMZN(resumo.totalReceber)}</p>
+            <p className="text-xs text-muted-foreground">Capital {formatMZN(resumo.capital)} + juros</p>
+          </Card>
+          <Card className="border-primary/40 bg-primary-soft/40 p-4">
+            <p className="text-xs text-muted-foreground">Ganho previsto (juros)</p>
+            <p className="mt-1 font-mono font-bold text-primary">{formatMZN(resumo.juros)}</p>
+            <p className="text-xs text-muted-foreground">
+              {resumo.capital.isZero() ? '' : `${resumo.juros.div(resumo.capital).mul(100).toFixed(1).replace('.', ',')}% do capital`}
+            </p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground">Juros já recebidos</p>
+            <p className="mt-1 font-mono font-bold">{formatMZN(resumo.jurosRecebidos)}</p>
+            <p className="text-xs text-muted-foreground">Total recebido {formatMZN(resumo.pago)}</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-xs text-muted-foreground">Em dívida</p>
+            <p className="mt-1 font-mono font-bold">{formatMZN(resumo.emDivida)}</p>
+            <p className="text-xs text-muted-foreground">Falta receber de juros {formatMZN(Decimal.max(resumo.juros.minus(resumo.jurosRecebidos), 0))}</p>
+          </Card>
+        </div>
+      ) : (
+        <Card className="border-primary/40 bg-primary-soft/40 p-4">
+          <p className="text-xs text-muted-foreground">Ganho previsto (juros)</p>
+          <p className="mt-1 font-mono font-bold text-primary">{formatMZN(jurosPrevistos(emprestimo))}</p>
+          <p className="text-xs text-muted-foreground">Calculado pelas condições do pedido; o plano definitivo é gerado no desembolso.</p>
+        </Card>
+      )}
 
       {(emprestimo.estado === 'pedido' || emprestimo.estado === 'em_analise') && tem('emprestimos.aprovar') && (
         <Card className="p-5">
@@ -175,18 +225,29 @@ export default function EmprestimoDetalhePage() {
               <FileDown size={15} /> {aGerarPdf ? 'A gerar…' : 'Plano em PDF'}
             </Button>
           </div>
-          <div className="mt-3 max-h-96 overflow-auto">
+          {prestacaoAPagar && (
+            <div className="mt-4">
+              <PagarPrestacao
+                key={prestacaoAPagar.numero}
+                emprestimoId={emprestimo.id}
+                prestacao={prestacaoAPagar}
+                aoFechar={() => setPrestacaoAPagar(null)}
+              />
+            </div>
+          )}
+          <div className="mt-3 max-h-[32rem] overflow-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left">
                   <th className="p-2">N.º</th>
                   <th className="p-2">Vencimento</th>
                   <th className="p-2 text-right">Capital</th>
-                  <th className="p-2 text-right">Juros</th>
+                  <th className="p-2 text-right">Juros (ganho)</th>
                   <th className="p-2 text-right">Total</th>
                   <th className="p-2 text-right">Pago</th>
                   <th className="p-2 text-right">Saldo após prestação</th>
                   <th className="p-2">Situação</th>
+                  {emprestimo.estado === 'activo' && podePagar && <th className="p-2"><span className="sr-only">Acções</span></th>}
                 </tr>
               </thead>
               <tbody>
@@ -208,10 +269,33 @@ export default function EmprestimoDetalhePage() {
                           </span>
                         )}
                       </td>
+                      {emprestimo.estado === 'activo' && podePagar && (
+                        <td className="p-2 text-right">
+                          {aPagar.get(p.id) && (
+                            <Button
+                              size="sm"
+                              variant={prestacaoAPagar?.numero === p.numero ? 'default' : 'outline'}
+                              onClick={() => setPrestacaoAPagar(aPagar.get(p.id)!)}
+                            >
+                              Pagar
+                            </Button>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   )
                 })}
               </tbody>
+              <tfoot>
+                <tr className="border-t-2 font-semibold">
+                  <td className="p-2" colSpan={2}>Total</td>
+                  <td className="p-2 text-right">{formatMZN(resumo.capital)}</td>
+                  <td className="p-2 text-right text-primary">{formatMZN(resumo.juros)}</td>
+                  <td className="p-2 text-right">{formatMZN(resumo.totalReceber)}</td>
+                  <td className="p-2 text-right">{formatMZN(resumo.pago)}</td>
+                  <td className="p-2" colSpan={emprestimo.estado === 'activo' && podePagar ? 3 : 2} />
+                </tr>
+              </tfoot>
             </table>
           </div>
         </Card>
