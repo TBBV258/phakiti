@@ -1,5 +1,5 @@
 import React from 'react'
-import { Navigate, useLocation } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import type { Papel } from '@/lib/tipos'
 import { useAuth } from './contexto'
@@ -49,6 +49,24 @@ export function RotaProtegida({ children, exigeDispositivo = true, papeis, permi
   }
 
   const papeisPermitidos = papeis ?? (['admin', 'gestor', 'oficial', 'caixa', 'contabilista', 'auditor', 'reclamacoes'] as Papel[])
+  if (papeis?.length === 1 && papeis[0] === 'super_admin' && auth.perfil.papel !== 'super_admin') {
+    return (
+      <AuthLayout titulo="Área reservada ao Super Admin">
+        <div className="space-y-4">
+          <Alerta tipo="info">
+            Esta página serve para gerir todas as instituições do Phakiti e só abre com uma conta de Super Admin.
+            A conta com que entrou é de uma instituição.
+          </Alerta>
+          <Button className="w-full" asChild>
+            <Link to="/app">Ir para a minha instituição</Link>
+          </Button>
+          <Button variant="outline" className="w-full" onClick={() => void auth.sair()}>
+            Sair e entrar com outra conta
+          </Button>
+        </div>
+      </AuthLayout>
+    )
+  }
   if (!papeisPermitidos.includes(auth.perfil.papel)) {
     return <Navigate to={auth.perfil.papel === 'super_admin' ? '/superadmin' : '/app'} replace />
   }
