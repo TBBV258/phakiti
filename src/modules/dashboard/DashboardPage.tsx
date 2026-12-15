@@ -1,5 +1,5 @@
-// Painel inicial da instituição. Só mostra dados reais: os indicadores de crédito
-// (carteira, desembolsos, PAR) aparecem quando o módulo de empréstimos estiver activo.
+// Painel inicial da instituição. Só mostra dados reais: clientes e grupos, e a
+// carteira de crédito calculada no servidor por public.resumo_carteira().
 import React from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -20,6 +20,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Etiqueta } from '@/components/formulario'
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
+import { Decimal, formatMZN } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/modules/auth/contexto'
 import { Alerta } from '@/modules/auth/componentes'
@@ -73,6 +74,74 @@ function useResumo(activo: boolean) {
   })
 }
 
+interface ResumoCarteira {
+  emprestimosActivos: number
+  carteiraActiva: Decimal
+  par30: Decimal
+  desembolsos: { mes: string; valor: Decimal; quantidade: number }[]
+}
+
+/** null = a função ainda não existe na base (migração por aplicar) */
+function useCarteira(activo: boolean) {
+  const { instituicao } = useAuth()
+  return useQuery({
+    queryKey: ['dashboard', 'carteira', instituicao?.id],
+    enabled: activo && !!instituicao,
+    staleTime: 60_000,
+    queryFn: async (): Promise<ResumoCarteira | null> => {
+      const { data, error } = await supabase.rpc('resumo_carteira')
+      if (error) {
+        if (error.code === 'PGRST202' || error.code === '42883') return null
+        throw erroBD(error)
+      }
+      const r = data as {
+        emprestimos_activos: number
+        carteira_activa: number | string
+        par30: number | string
+        desembolsos: { mes: string; valor: number | string; quantidade: number }[]
+      }
+      return {
+        emprestimosActivos: r.emprestimos_activos,
+        carteiraActiva: new Decimal(r.carteira_activa),
+        par30: new Decimal(r.par30),
+        desembolsos: r.desembolsos.map((d) => ({ mes: d.mes, valor: new Decimal(d.valor), quantidade: d.quantidade })),
+      }
+    },
+  })
+}
+
+const NOMES_MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
+
+/** Barras simples dos desembolsos dos últimos meses (só meses com dados). */
+function GraficoDesembolsos({ dados }: { dados: ResumoCarteira['desembolsos'] }) {
+  const maximo = dados.reduce((m, d) => Decimal.max(m, d.valor), new Decimal(0))
+  return (
+    <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+      <header>
+        <h2 className="text-base font-semibold">Desembolsos mensais</h2>
+        <p className="text-xs text-muted-foreground">Valor desembolsado nos últimos 6 meses</p>
+      </header>
+      <ul className="space-y-2.5">
+        {dados.map((d) => {
+          const [ano, mes] = d.mes.split('-')
+          const largura = maximo.isZero() ? 0 : d.valor.div(maximo).mul(100).toNumber()
+          return (
+            <li key={d.mes} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
+              <span className="text-muted-foreground">{NOMES_MES[Number(mes) - 1]} {ano}</span>
+              <span className="h-3 overflow-hidden rounded-full bg-muted">
+                <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(largura, 2)}%` }} />
+              </span>
+              <span className="font-mono text-xs tabular-nums">
+                {formatMZN(d.valor)} <span className="text-muted-foreground">({d.quantidade})</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </article>
+  )
+}
+
 const numero = (n: number) => n.toLocaleString('pt-MZ')
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
@@ -120,7 +189,17 @@ function Indicador({
   )
 }
 
-function GraficoPorChegar({ titulo, descricao, icone: Icone }: { titulo: string; descricao: string; icone: typeof LineChart }) {
+function GraficoPorChegar({
+  titulo,
+  descricao,
+  icone: Icone,
+  mensagem = 'Sem dados ainda. O gráfico aparece quando registar os primeiros empréstimos.',
+}: {
+  titulo: string
+  descricao: string
+  icone: typeof LineChart
+  mensagem?: string
+}) {
   return (
     <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
       <header>
@@ -129,9 +208,7 @@ function GraficoPorChegar({ titulo, descricao, icone: Icone }: { titulo: string;
       </header>
       <div className="flex h-40 flex-col items-center justify-center gap-2 rounded-md border border-dashed border-border text-center">
         <Icone size={26} className="text-muted-foreground/60" />
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Sem dados ainda. O gráfico aparece quando registar os primeiros empréstimos.
-        </p>
+        <p className="max-w-xs text-sm text-muted-foreground">{mensagem}</p>
       </div>
     </article>
   )
@@ -142,6 +219,13 @@ export default function DashboardPage() {
   const podeLer = tem('clientes.ler')
   const podeCriar = tem('clientes.criar')
   const { data: r, isLoading, error } = useResumo(podeLer)
+  const podeVerCarteira = tem('emprestimos.ler')
+  const { data: carteira, isLoading: aCarregarCarteira, error: erroCarteira } = useCarteira(podeVerCarteira)
+  const semFuncao = carteira === null
+  const percentPar =
+    carteira && !carteira.carteiraActiva.isZero()
+      ? carteira.par30.div(carteira.carteiraActiva).mul(100).toFixed(1).replace('.', ',')
+      : null
   const primeiroNome = perfil?.nome?.split(' ')[0]
 
   return (
@@ -172,6 +256,7 @@ export default function DashboardPage() {
       </div>
 
       {error && <Alerta>{error.message}</Alerta>}
+      {erroCarteira && <Alerta>{erroCarteira.message}</Alerta>}
 
       {/* Indicadores */}
       <section aria-label="Indicadores principais" className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
@@ -210,14 +295,50 @@ export default function DashboardPage() {
             />
           </>
         )}
-        <Indicador titulo="Carteira activa" valor="—" nota="Disponível com o módulo de empréstimos" icone={Wallet} tom="neutro" />
-        <Indicador titulo="PAR 30+" valor="—" nota="Disponível com o módulo de empréstimos" icone={AlertTriangle} tom="neutro" />
+        {podeVerCarteira && (
+          <>
+            <Indicador
+              titulo="Carteira activa"
+              valor={carteira ? formatMZN(carteira.carteiraActiva) : '—'}
+              nota={
+                semFuncao
+                  ? 'Falta aplicar a migração de numeração e carteira'
+                  : `Capital em dívida de ${numero(carteira?.emprestimosActivos ?? 0)} empréstimo(s) activo(s)`
+              }
+              icone={Wallet}
+              carregando={aCarregarCarteira}
+              tom={carteira ? 'primario' : 'neutro'}
+              href="/app/emprestimos"
+            />
+            <Indicador
+              titulo="PAR 30+"
+              valor={percentPar !== null ? `${percentPar}%` : '—'}
+              nota={
+                carteira && percentPar !== null
+                  ? `${formatMZN(carteira.par30)} com atraso superior a 30 dias`
+                  : 'Sem carteira activa'
+              }
+              icone={AlertTriangle}
+              carregando={aCarregarCarteira}
+              tom={carteira && carteira.par30.gt(0) ? 'aviso' : carteira ? 'primario' : 'neutro'}
+            />
+          </>
+        )}
       </section>
 
       {/* Gráficos de crédito: vazios até haver empréstimos */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <GraficoPorChegar titulo="Desembolsos mensais" descricao="Evolução dos desembolsos em MZN" icone={LineChart} />
-        <GraficoPorChegar titulo="Carteira em risco (PAR)" descricao="PAR 30, 60 e 90 dias (%)" icone={BarChart3} />
+        {carteira && carteira.desembolsos.length > 0 ? (
+          <GraficoDesembolsos dados={carteira.desembolsos} />
+        ) : (
+          <GraficoPorChegar titulo="Desembolsos mensais" descricao="Evolução dos desembolsos em MZN" icone={LineChart} />
+        )}
+        <GraficoPorChegar
+          titulo="Carteira em risco (PAR)"
+          descricao="PAR 30, 60 e 90 dias (%)"
+          icone={BarChart3}
+          mensagem="A evolução do PAR aparece com o módulo de cobrança (Fase 5)."
+        />
       </section>
 
       {/* Clientes recentes */}

@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { CheckCircle2, FileWarning, Landmark, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, FileDown, FileWarning, Landmark, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,11 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/modules/auth/contexto'
 import { abrirFicheiro } from '@/lib/documentos'
 import { formatMZN, Decimal } from '@/lib/money'
+import { cn } from '@/lib/utils'
+import { gerarPlanoPrestacoes } from './documentos-pdf'
+import { CORES_ESTADO_PRESTACAO, NOMES_ESTADO_PRESTACAO, situacaoPrestacoes } from './situacao'
 import {
+  useAlocacoes,
   useAprovacoes,
   useDesembolsar,
   useEmprestimo,
@@ -24,6 +28,9 @@ export default function EmprestimoDetalhePage() {
   const { instituicao, tem } = useAuth()
   const { data: emprestimo } = useEmprestimo(id)
   const { data: prestacoes = [] } = usePrestacoes(id)
+  const idsPrestacoes = useMemo(() => prestacoes.map((p) => p.id), [prestacoes])
+  const { data: alocacoes = [] } = useAlocacoes(id, idsPrestacoes)
+  const situacao = useMemo(() => situacaoPrestacoes(prestacoes, alocacoes), [prestacoes, alocacoes])
   const { data: aprovacoes = [] } = useAprovacoes(id)
   const { data: garantias = [] } = useGarantias(id)
   const decidir = usePrestarAprovacao()
@@ -38,6 +45,8 @@ export default function EmprestimoDetalhePage() {
   const [estadoGarantia, setEstadoGarantia] = useState<'registada' | 'pendente'>('pendente')
   const [ficheiro, setFicheiro] = useState<File | null>(null)
   const [erro, setErro] = useState('')
+
+  const [aGerarPdf, setAGerarPdf] = useState(false)
 
   if (!emprestimo) return <p className="text-sm text-muted-foreground">A carregar empréstimo…</p>
 
@@ -62,6 +71,19 @@ export default function EmprestimoDetalhePage() {
     } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível guardar a garantia.') }
   }
 
+  async function descarregarPlano() {
+    if (!emprestimo) return
+    setErro('')
+    setAGerarPdf(true)
+    try {
+      await gerarPlanoPrestacoes({ instituicao, emprestimo, prestacoes, situacao })
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível gerar o PDF.')
+    } finally {
+      setAGerarPdf(false)
+    }
+  }
+
   async function executarDesembolso() {
     setErro('')
     try { await desembolsar.mutateAsync(id) }
@@ -72,7 +94,7 @@ export default function EmprestimoDetalhePage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-sm text-muted-foreground">{emprestimo.numero ?? 'Pedido pendente de número'}</p>
+          <p className="text-sm text-muted-foreground">{emprestimo.numero ?? (['pedido', 'em_analise'].includes(emprestimo.estado) ? 'Sem número: é atribuído na aprovação' : 'Número por atribuir')}</p>
           <h1 className="font-display text-2xl font-bold">{emprestimo.cliente?.nome ?? emprestimo.grupo?.nome}</h1>
         </div>
         <span className="rounded-full bg-muted px-3 py-1 text-sm font-semibold">{NOMES_ESTADO_EMPRESTIMO[emprestimo.estado]}</span>
@@ -147,10 +169,49 @@ export default function EmprestimoDetalhePage() {
 
       {prestacoes.length > 0 && (
         <Card className="p-5">
-          <h2 className="font-semibold">Plano de prestações</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">Plano de prestações</h2>
+            <Button variant="outline" size="sm" onClick={() => void descarregarPlano()} disabled={aGerarPdf}>
+              <FileDown size={15} /> {aGerarPdf ? 'A gerar…' : 'Plano em PDF'}
+            </Button>
+          </div>
           <div className="mt-3 max-h-96 overflow-auto">
-            <table className="w-full text-sm"><thead><tr className="border-b text-left"><th className="p-2">N.º</th><th className="p-2">Vencimento</th><th className="p-2 text-right">Capital</th><th className="p-2 text-right">Juros</th><th className="p-2 text-right">Total</th><th className="p-2 text-right">Saldo após prestação</th></tr></thead>
-              <tbody>{prestacoes.map((p) => <tr key={p.id} className="border-b border-border/60"><td className="p-2">{p.numero}</td><td className="p-2">{p.data_vencimento}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.capital)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.juros)))}</td><td className="p-2 text-right font-semibold">{formatMZN(new Decimal(String(p.total)))}</td><td className="p-2 text-right">{formatMZN(new Decimal(String(p.saldo)))}</td></tr>)}</tbody>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b text-left">
+                  <th className="p-2">N.º</th>
+                  <th className="p-2">Vencimento</th>
+                  <th className="p-2 text-right">Capital</th>
+                  <th className="p-2 text-right">Juros</th>
+                  <th className="p-2 text-right">Total</th>
+                  <th className="p-2 text-right">Pago</th>
+                  <th className="p-2 text-right">Saldo após prestação</th>
+                  <th className="p-2">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {prestacoes.map((p) => {
+                  const s = situacao.get(p.id)
+                  return (
+                    <tr key={p.id} className="border-b border-border/60">
+                      <td className="p-2">{p.numero}</td>
+                      <td className="p-2">{p.data_vencimento}</td>
+                      <td className="p-2 text-right">{formatMZN(new Decimal(p.capital))}</td>
+                      <td className="p-2 text-right">{formatMZN(new Decimal(p.juros))}</td>
+                      <td className="p-2 text-right font-semibold">{formatMZN(new Decimal(p.total))}</td>
+                      <td className="p-2 text-right">{s && s.pago.gt(0) ? formatMZN(s.pago) : '—'}</td>
+                      <td className="p-2 text-right">{formatMZN(new Decimal(p.saldo))}</td>
+                      <td className="p-2">
+                        {s && (
+                          <span className={cn('rounded-full px-2 py-0.5 text-xs font-semibold', CORES_ESTADO_PRESTACAO[s.estado])}>
+                            {NOMES_ESTADO_PRESTACAO[s.estado]}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
             </table>
           </div>
         </Card>

@@ -9,6 +9,8 @@ import { Decimal, formatMZN, parseMZN } from '@/lib/money'
 import { calcularAmortizacao, type Periodicidade } from '@/lib/amortizacao'
 import { useClientes } from '@/modules/clientes/api'
 import { useCriarEmprestimo, useProdutos } from './api'
+import { gerarFinc as gerarFincPdf } from './documentos-pdf'
+import { useAuth } from '@/modules/auth/contexto'
 import type { ProdutoCredito } from './tipos'
 
 const DIAS_PERIODO: Record<Periodicidade, number> = { semanal: 7, quinzenal: 14, mensal: 30, unico: 0 }
@@ -21,6 +23,7 @@ function inicioDoPlano(primeiroVencimento: string, p: Periodicidade): Date {
 
 export default function SimuladorPage() {
   const navigate = useNavigate()
+  const { instituicao } = useAuth()
   const { data: produtos = [] } = useProdutos()
   const { data: clientes = [] } = useClientes('', '')
   const criar = useCriarEmprestimo()
@@ -61,44 +64,22 @@ export default function SimuladorPage() {
 
   async function gerarFinc() {
     if (!produto || !plano || !capital) return
-    const { jsPDF } = await import('jspdf')
-    const cliente = clientes.find((c) => c.id === clienteId)
-    const pdf = new jsPDF({ unit: 'mm', format: 'a4' })
-    pdf.setFontSize(16)
-    pdf.text('FINC - Ficha de Informacao Normalizada de Credito', 105, 18, { align: 'center' })
-    pdf.setFontSize(9)
-    pdf.text('Documento para demonstracao; sujeito a validacao legal TODO(confirmar)', 105, 24, { align: 'center' })
-    pdf.setFontSize(11)
-    pdf.text(`Cliente: ${cliente?.nome ?? '—'}`, 15, 38)
-    pdf.text(`Produto: ${produto.nome}`, 15, 45)
-    pdf.text(`Montante: ${formatMZN(parseMZN(capital))}`, 15, 52)
-    pdf.text(`Prazo: ${prazo} prestacoes`, 105, 52)
-    pdf.text(`TAN: ${plano.tan.mul(100).toFixed(2)}%`, 15, 59)
-    pdf.text(`TAEG aproximada: ${plano.taeg.toFixed(2)}%`, 105, 59)
-
-    let y = 72
-    pdf.setFontSize(9)
-    pdf.text('N.', 15, y)
-    pdf.text('Vencimento', 28, y)
-    pdf.text('Capital', 78, y)
-    pdf.text('Juros', 115, y)
-    pdf.text('Total', 150, y)
-    y += 6
-    for (const p of plano.prestacoes) {
-      if (y > 278) {
-        pdf.addPage()
-        y = 20
-      }
-      pdf.text(String(p.numero), 15, y)
-      pdf.text(p.dataVencimento.toLocaleDateString('pt-MZ'), 28, y)
-      pdf.text(formatMZN(p.capital), 78, y)
-      pdf.text(formatMZN(p.juros), 115, y)
-      pdf.text(formatMZN(p.total), 150, y)
-      y += 6
+    setErro('')
+    try {
+      await gerarFincPdf({
+        instituicao,
+        cliente: clientes.find((c) => c.id === clienteId)?.nome ?? null,
+        produto: produto.nome,
+        metodo: produto.metodo_amortizacao,
+        periodicidade: produto.periodicidade,
+        capital: parseMZN(capital),
+        prazo: Number(prazo),
+        taxaMensal: new Decimal(String(produto.taxa_mensal)),
+        plano,
+      })
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível gerar a FINC.')
     }
-    pdf.setFontSize(11)
-    pdf.text(`Total a pagar: ${formatMZN(plano.totalPagar)}`, 195, Math.min(y + 8, 288), { align: 'right' })
-    pdf.save('FINC.pdf')
   }
 
   async function criarPedido() {

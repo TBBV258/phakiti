@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Banknote, CheckCircle2, RotateCcw, Upload } from 'lucide-react'
+import { Banknote, CheckCircle2, FileDown, RotateCcw, Upload } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -7,6 +7,9 @@ import { Label } from '@/components/ui/label'
 import { useAuth } from '@/modules/auth/contexto'
 import { Decimal, formatMZN, parseMZN } from '@/lib/money'
 import { abrirFicheiro } from '@/lib/documentos'
+import { cn } from '@/lib/utils'
+import { gerarRecibo } from './recibo-pdf'
+import { NOMES_ESTADO_PAGAMENTO, reciboDe, type Pagamento } from './tipos'
 import {
   useConfirmarPagamento,
   useEmprestimosParaPagamento,
@@ -30,7 +33,11 @@ export default function PagamentosPage() {
   const [motivoEstorno, setMotivoEstorno] = useState('')
   const [estornoId, setEstornoId] = useState('')
   const [chaveIdempotencia, setChaveIdempotencia] = useState('')
+  // muda a cada registo para limpar o campo do ficheiro
+  const [chaveFicheiro, setChaveFicheiro] = useState(0)
   const [erro, setErro] = useState('')
+  const [erroEstorno, setErroEstorno] = useState('')
+  const [aGerarRecibo, setAGerarRecibo] = useState('')
 
   async function submeter() {
     setErro('')
@@ -59,6 +66,7 @@ export default function PagamentosPage() {
       setValor('')
       setReferencia('')
       setFicheiro(null)
+      setChaveFicheiro((k) => k + 1)
       setChaveIdempotencia('')
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Não foi possível registar o pagamento.')
@@ -72,13 +80,27 @@ export default function PagamentosPage() {
   }
 
   async function executarEstorno() {
-    setErro('')
-    if (!motivoEstorno.trim()) return setErro('Indique o motivo do estorno.')
+    setErroEstorno('')
+    if (!motivoEstorno.trim()) return setErroEstorno('Indique o motivo do estorno.')
     try {
       await estornar.mutateAsync({ id: estornoId, motivo: motivoEstorno.trim() })
       setEstornoId('')
       setMotivoEstorno('')
-    } catch (e) { setErro(e instanceof Error ? e.message : 'Não foi possível estornar o pagamento.') }
+    } catch (e) { setErroEstorno(e instanceof Error ? e.message : 'Não foi possível estornar o pagamento.') }
+  }
+
+  async function descarregarRecibo(p: Pagamento) {
+    const recibo = reciboDe(p)
+    if (!recibo) return
+    setErro('')
+    setAGerarRecibo(p.id)
+    try {
+      await gerarRecibo({ instituicao, pagamento: p, recibo })
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : 'Não foi possível gerar o recibo.')
+    } finally {
+      setAGerarRecibo('')
+    }
   }
 
   return (
@@ -109,7 +131,7 @@ export default function PagamentosPage() {
           <div><Label>Referência</Label><Input value={referencia} onChange={(e) => setReferencia(e.target.value)} /></div>
           <div className="lg:col-span-2">
             <Label>Comprovativo obrigatório</Label>
-            <Input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} />
+            <Input key={chaveFicheiro} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} />
           </div>
           {erro && <p className="text-sm text-destructive lg:col-span-4">{erro}</p>}
           <div className="lg:col-span-4">
@@ -130,14 +152,25 @@ export default function PagamentosPage() {
               <p className="font-semibold">{p.emprestimo?.cliente?.nome ?? p.emprestimo?.grupo?.nome ?? 'Empréstimo'}</p>
               <p className="text-sm text-muted-foreground">
                 {p.tipo === 'estorno' ? 'Estorno · ' : ''}
-                {p.emprestimo?.numero ?? p.emprestimo_id.slice(0, 8)} · {p.data_pagamento} · {p.estado}
+                {p.emprestimo?.numero ?? 'Sem número'} · {p.data_pagamento} · {NOMES_ESTADO_PAGAMENTO[p.estado]}
+                {reciboDe(p) && p.tipo === 'normal' ? ` · Recibo n.º ${reciboDe(p)!.numero}` : ''}
               </p>
-              <p className="mt-1 font-mono font-bold text-primary">{formatMZN(new Decimal(p.valor))}</p>
+              {p.tipo === 'estorno' && p.motivo_estorno && (
+                <p className="text-xs text-muted-foreground">Motivo: {p.motivo_estorno}</p>
+              )}
+              <p className={cn('mt-1 font-mono font-bold', p.tipo === 'estorno' ? 'text-destructive' : p.estado === 'estornado' ? 'text-muted-foreground line-through' : 'text-primary')}>
+                {p.tipo === 'estorno' ? '− ' : ''}{formatMZN(new Decimal(p.valor))}
+              </p>
             </div>
             <div className="flex flex-wrap gap-2">
               {p.comprovativo_path && (
                 <Button variant="outline" size="sm" onClick={() => void abrirFicheiro(p.comprovativo_path!)}>
                   Ver comprovativo
+                </Button>
+              )}
+              {p.tipo === 'normal' && reciboDe(p) && (
+                <Button variant="outline" size="sm" onClick={() => void descarregarRecibo(p)} disabled={aGerarRecibo === p.id}>
+                  <FileDown size={15} /> {aGerarRecibo === p.id ? 'A gerar…' : 'Recibo PDF'}
                 </Button>
               )}
               {p.estado === 'pendente' && tem('pagamentos.confirmar') && (
@@ -160,9 +193,13 @@ export default function PagamentosPage() {
 
       {estornoId && (
         <Card className="grid gap-3 p-4 md:grid-cols-[1fr_auto_auto]">
-          <div><Label>Motivo do estorno</Label><Input value={motivoEstorno} onChange={(e) => setMotivoEstorno(e.target.value)} /></div>
+          <div>
+            <Label>Motivo do estorno</Label>
+            <Input value={motivoEstorno} onChange={(e) => setMotivoEstorno(e.target.value)} aria-invalid={!!erroEstorno} />
+            {erroEstorno && <p className="mt-1 text-sm text-destructive">{erroEstorno}</p>}
+          </div>
           <Button className="self-end" onClick={() => void executarEstorno()} disabled={estornar.isPending}>Confirmar estorno</Button>
-          <Button className="self-end" variant="outline" onClick={() => { setEstornoId(''); setMotivoEstorno('') }}>Cancelar</Button>
+          <Button className="self-end" variant="outline" onClick={() => { setEstornoId(''); setMotivoEstorno(''); setErroEstorno('') }}>Cancelar</Button>
         </Card>
       )}
     </div>

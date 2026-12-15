@@ -13,6 +13,7 @@ import type {
   EstadoAprovacao,
   TipoGarantia,
 } from './tipos'
+import type { AlocacaoPagamento } from './situacao'
 
 export const CHAVES = {
   produtos: ['emprestimos', 'produtos'] as const,
@@ -21,6 +22,7 @@ export const CHAVES = {
   prestacoes: (id: string) => ['emprestimos', 'prestacoes', id] as const,
   aprovacoes: (id: string) => ['emprestimos', 'aprovacoes', id] as const,
   garantias: (id: string) => ['emprestimos', 'garantias', id] as const,
+  alocacoes: (id: string) => ['emprestimos', 'alocacoes', id] as const,
 }
 
 export function useProdutos() {
@@ -125,6 +127,7 @@ export function usePrestarAprovacao() {
     onSuccess: (_d, p) => {
       qc.invalidateQueries({ queryKey: CHAVES.lista })
       qc.invalidateQueries({ queryKey: CHAVES.detalhe(p.id) })
+      qc.invalidateQueries({ queryKey: CHAVES.aprovacoes(p.id) })
     },
   })
 }
@@ -155,6 +158,23 @@ export function usePrestacoes(id: string) {
         .order('numero')
       if (error) throw erroBD(error)
       return data as Prestacao[]
+    },
+  })
+}
+
+/** Alocações dos pagamentos às prestações deste empréstimo (para saber o que está pago). */
+export function useAlocacoes(emprestimoId: string, prestacaoIds: string[]) {
+  return useQuery({
+    queryKey: [...CHAVES.alocacoes(emprestimoId), prestacaoIds.length] as const,
+    enabled: prestacaoIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pagamento_alocacoes')
+        // há duas ligações a pagamentos; usa a que inclui a instituição
+        .select('prestacao_id, mora, juros, capital, pagamento:pagamentos!pagamento_alocacoes_pagamento_id_instituicao_id_fkey(tipo, estado)')
+        .in('prestacao_id', prestacaoIds)
+      if (error) throw erroBD(error)
+      return (data ?? []) as unknown as AlocacaoPagamento[]
     },
   })
 }

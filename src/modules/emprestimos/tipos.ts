@@ -76,6 +76,8 @@ export interface Prestacao {
   juros: string
   total: string
   saldo: string
+  /** Mora acumulada (Fase 5); 0 enquanto a cobrança não estiver activa */
+  mora_devida?: string
 }
 
 export interface Aprovacao {
