@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil, Plus, Power } from 'lucide-react'
+import { Pencil, Power } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -22,21 +22,6 @@ interface Formulario {
   periodicidade: PeriodicidadePrestacao
   garantia: boolean
   activo: boolean
-}
-
-const VAZIO: Formulario = {
-  codigo: '',
-  nome: '',
-  descricao: '',
-  taxa: '5',
-  minimo: '1000',
-  maximo: '50000',
-  prazoMin: '1',
-  prazoMax: '12',
-  metodo: 'flat',
-  periodicidade: 'mensal',
-  garantia: false,
-  activo: true,
 }
 
 const METODOS: Record<MetodoAmortizacao, string> = { flat: 'Flat', saldo_devedor: 'Saldo devedor', price: 'Price' }
@@ -170,7 +155,7 @@ export default function ProdutosPage() {
           <h1 className="font-display text-2xl font-bold">Produtos de crédito</h1>
           <p className="text-sm text-muted-foreground">Configure taxas, prazos e garantias. Produtos inactivos deixam de aparecer no simulador.</p>
         </div>
-        <Button onClick={() => abrir({ ...VAZIO })}><Plus size={16} /> Novo produto</Button>
+        <p className="text-sm text-muted-foreground">Produtos predefinidos da Phakiti</p>
       </div>
 
       {form && (
@@ -216,7 +201,9 @@ export default function ProdutosPage() {
       {isLoading && <p className="text-sm text-muted-foreground">A carregar…</p>}
       {erroLista && <p className="text-sm text-destructive">{erroLista.message}</p>}
       {!isLoading && !erroLista && produtos.length === 0 && (
-        <p className="text-sm text-muted-foreground">Ainda não há produtos. Crie o primeiro com “Novo produto”.</p>
+        <p className="text-sm text-muted-foreground">
+          Os produtos predefinidos ainda não foram inicializados para esta instituição.
+        </p>
       )}
       <div className="grid gap-3 md:grid-cols-2">
         {produtos.map((p) => {

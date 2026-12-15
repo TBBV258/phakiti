@@ -32,8 +32,8 @@ export interface Cliente {
   morada: string | null
   actividade: string | null
   local_trabalho: string | null
-  /** numeric(18,2) — chega como string/number; usar sempre Decimal */
-  rendimento_declarado: string | number | null
+  /** numeric(18,2) — representar sempre como texto; usar Decimal */
+  rendimento_declarado: string | null
   risco_cliente: RiscoCliente
   estado: EstadoCliente
   observacoes: string | null

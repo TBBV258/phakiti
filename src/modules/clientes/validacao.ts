@@ -158,7 +158,7 @@ export const formVazio: FormCliente = {
 }
 
 /** Converte um valor numeric da base para texto do formulário ("15 000,00") */
-export function dinheiroParaForm(v: string | number | null): string {
+export function dinheiroParaForm(v: string | null): string {
   if (v === null || v === undefined || v === '') return ''
   return new Decimal(v).toFixed(2).replace('.', ',')
 }

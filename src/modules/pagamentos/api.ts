@@ -1,0 +1,123 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { supabase } from '@/lib/supabase'
+import { erroBD } from '@/lib/erros-bd'
+import { carregarFicheiro } from '@/lib/documentos'
+import type { Pagamento } from './tipos'
+
+export const CHAVES_PAGAMENTOS = {
+  lista: ['pagamentos', 'lista'] as const,
+  emprestimos: ['pagamentos', 'emprestimos'] as const,
+}
+
+export interface EmprestimoPagamento {
+  id: string
+  numero: string | null
+  estado: string
+  cliente: { id: string; nome: string } | null
+  grupo: { id: string; nome: string } | null
+}
+
+export function usePagamentos() {
+  return useQuery({
+    queryKey: CHAVES_PAGAMENTOS.lista,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('pagamentos')
+        .select('*, emprestimo:emprestimos(id,numero,cliente:clientes(id,nome),grupo:grupos(id,nome))')
+        .order('criado_em', { ascending: false })
+        .limit(300)
+      if (error) throw erroBD(error)
+      return (data ?? []) as Pagamento[]
+    },
+  })
+}
+
+export function useEmprestimosParaPagamento() {
+  return useQuery({
+    queryKey: CHAVES_PAGAMENTOS.emprestimos,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('emprestimos')
+        .select('id,numero,estado,cliente:clientes(id,nome),grupo:grupos(id,nome)')
+        .in('estado', ['desembolsado', 'activo'])
+        .order('criado_em', { ascending: false })
+      if (error) throw erroBD(error)
+      return ((data ?? []) as unknown as Array<{
+        id: string
+        numero: string | null
+        estado: string
+        cliente: { id: string; nome: string } | { id: string; nome: string }[] | null
+        grupo: { id: string; nome: string } | { id: string; nome: string }[] | null
+      }>).map((item) => ({
+        id: item.id,
+        numero: item.numero,
+        estado: item.estado,
+        cliente: Array.isArray(item.cliente) ? item.cliente[0] ?? null : item.cliente,
+        grupo: Array.isArray(item.grupo) ? item.grupo[0] ?? null : item.grupo,
+      })) as EmprestimoPagamento[]
+    },
+  })
+}
+
+export function useRegistarPagamento(instituicaoId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (dados: {
+      emprestimoId: string
+      valor: string
+      dataPagamento: string
+      referencia: string
+      ficheiro: File
+    }) => {
+      const caminho = await carregarFicheiro(instituicaoId, 'pagamentos', dados.emprestimoId, dados.ficheiro)
+      const chave = crypto.randomUUID()
+      const { data, error } = await supabase.rpc('registar_pagamento', {
+        p_emprestimo_id: dados.emprestimoId,
+        p_valor: dados.valor,
+        p_data_pagamento: dados.dataPagamento,
+        p_comprovativo_path: caminho,
+        p_nome_ficheiro: dados.ficheiro.name,
+        p_referencia_externa: dados.referencia.trim() || null,
+        p_chave_idempotencia: chave,
+      })
+      if (error) {
+        // Remove o comprovativo quando o registo do pagamento foi recusado.
+        await import('@/lib/documentos').then(({ apagarFicheiro }) => apagarFicheiro(caminho))
+        throw erroBD(error)
+      }
+      return data as string
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_PAGAMENTOS.lista }),
+  })
+}
+
+export function useConfirmarPagamento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.rpc('confirmar_pagamento', { p_pagamento_id: id })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: CHAVES_PAGAMENTOS.lista })
+      qc.invalidateQueries({ queryKey: ['emprestimos'] })
+    },
+  })
+}
+
+export function useEstornarPagamento() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, motivo }: { id: string; motivo: string }) => {
+      const { error } = await supabase.rpc('estornar_pagamento', {
+        p_pagamento_id: id,
+        p_motivo: motivo,
+      })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: CHAVES_PAGAMENTOS.lista })
+      qc.invalidateQueries({ queryKey: ['emprestimos'] })
+    },
+  })
+}

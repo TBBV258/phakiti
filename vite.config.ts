@@ -8,11 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 // Nesses casos arrancar com PHAKITI_SEM_WATCH=1 (as alterações exigem reiniciar).
 const semWatch = process.env.PHAKITI_SEM_WATCH === '1'
 
-// Caminho base do site: '/' localmente; '/phakiti/' no GitHub Pages (definido no workflow).
-const base = process.env.PHAKITI_BASE ?? '/'
-
 export default defineConfig({
-  base,
   plugins: [
     react(),
     tailwindcss(),
@@ -24,8 +20,8 @@ export default defineConfig({
         short_name: 'Phakiti',
         description: 'Plataforma SaaS de microcrédito para Moçambique',
         lang: 'pt',
-        start_url: `${base}app`,
-        scope: base,
+        start_url: '/app',
+        scope: '/',
         display: 'standalone',
         background_color: '#ffffff',
         theme_color: '#2f4b4d',
@@ -38,7 +34,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,jpg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
-        navigateFallback: `${base}index.html`,
+        navigateFallback: '/index.html',
       },
     }),
   ],

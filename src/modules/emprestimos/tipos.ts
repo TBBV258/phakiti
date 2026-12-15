@@ -30,11 +30,11 @@ export interface ProdutoCredito {
   activo: EstadoProduto
   metodo_amortizacao: MetodoAmortizacao
   periodicidade: PeriodicidadePrestacao
-  taxa_mensal: string | number
+  taxa_mensal: string
   prazo_min: number
   prazo_max: number
-  montante_min: string | number
-  montante_max: string | number
+  montante_min: string
+  montante_max: string
   exige_garantia: boolean
   criado_em: string
 }
@@ -46,8 +46,8 @@ export interface Emprestimo {
   cliente_id: string | null
   grupo_id: string | null
   produto_id: string
-  valor_principal: string | number
-  taxa_mensal: string | number
+  valor_principal: string
+  taxa_mensal: string
   metodo_amortizacao: MetodoAmortizacao
   periodicidade: PeriodicidadePrestacao
   prazo_prestacoes: number
@@ -58,7 +58,7 @@ export interface Emprestimo {
   observacoes: string | null
   aprovado_por: string | null
   aprovado_em: string | null
-  aprovado_valor: string | number | null
+  aprovado_valor: string | null
   desembolsado_em: string | null
   criado_em: string
   produto?: ProdutoCredito
@@ -71,10 +71,10 @@ export interface Prestacao {
   emprestimo_id: string
   numero: number
   data_vencimento: string
-  capital: string | number
-  juros: string | number
-  total: string | number
-  saldo: string | number
+  capital: string
+  juros: string
+  total: string
+  saldo: string
 }
 
 export interface Aprovacao {
@@ -84,7 +84,7 @@ export interface Aprovacao {
   decisao_por: string | null
   decisao_em: string | null
   observacoes: string | null
-  valor_avaliado: string | number | null
+  valor_avaliado: string | null
   criado_em: string
 }
 
@@ -93,7 +93,7 @@ export interface Garantia {
   emprestimo_id: string
   tipo: TipoGarantia
   descricao: string
-  valor_estimado: string | number | null
+  valor_estimado: string | null
   estado: 'registada' | 'pendente' | 'libertada' | 'executada'
   ficheiro_path: string | null
   nome_ficheiro: string | null

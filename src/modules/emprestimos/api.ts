@@ -41,13 +41,10 @@ export function useGuardarProduto() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: async (produto: Omit<ProdutoCredito, 'id' | 'instituicao_id' | 'criado_em'> & { id?: string }) => {
-      if (produto.id) {
-        const { error } = await supabase.from('produtos_credito').update(produto).eq('id', produto.id)
-        if (error) throw erroBD(error)
-      } else {
-        const { error } = await supabase.from('produtos_credito').insert({ id: crypto.randomUUID(), ...produto })
-        if (error) throw erroBD(error)
-      }
+      if (!produto.id) throw new Error('Os produtos novos só podem ser criados pelos predefinidos da plataforma.')
+      const { id, ...alteracoes } = produto
+      const { error } = await supabase.from('produtos_credito').update(alteracoes).eq('id', id)
+      if (error) throw erroBD(error)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES.produtos }),
   })

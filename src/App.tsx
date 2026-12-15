@@ -27,6 +27,7 @@ import EmprestimosPage from '@/modules/emprestimos/EmprestimosPage'
 import SimuladorPage from '@/modules/emprestimos/SimuladorPage'
 import EmprestimoDetalhePage from '@/modules/emprestimos/EmprestimoDetalhePage'
 import ProdutosPage from '@/modules/emprestimos/ProdutosPage'
+import PagamentosPage from '@/modules/pagamentos/PagamentosPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,7 +103,7 @@ export default function App() {
               <Route path="emprestimos/simulador" element={<RotaProtegida permissao="emprestimos.criar"><SimuladorPage /></RotaProtegida>} />
               <Route path="emprestimos/produtos" element={<RotaProtegida permissao="emprestimos.editar"><ProdutosPage /></RotaProtegida>} />
               <Route path="emprestimos/:id" element={<RotaProtegida permissao="emprestimos.ler"><EmprestimoDetalhePage /></RotaProtegida>} />
-              <Route path="pagamentos" element={<EmDesenvolvimento nome="Módulo de Pagamentos — Fase 4" />} />
+              <Route path="pagamentos" element={<RotaProtegida permissao="pagamentos.ler"><PagamentosPage /></RotaProtegida>} />
               <Route path="cobranca" element={<EmDesenvolvimento nome="Módulo de Cobrança — Fase 5" />} />
               <Route path="reclamacoes" element={<EmDesenvolvimento nome="Módulo de Reclamações — Fase 6" />} />
               <Route path="relatorios" element={<EmDesenvolvimento nome="Módulo de Relatórios — Fase 6" />} />
