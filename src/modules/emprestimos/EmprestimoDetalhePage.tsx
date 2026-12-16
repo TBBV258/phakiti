@@ -11,6 +11,8 @@ import { formatMZN, Decimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { gerarPlanoPrestacoes } from './documentos-pdf'
 import PagarPrestacao, { type PrestacaoAPagar } from './PagarPrestacao'
+import Renegociacoes from './Renegociacoes'
+import SituacaoAtraso from '@/modules/cobranca/SituacaoAtraso'
 import { CORES_ESTADO_PRESTACAO, NOMES_ESTADO_PRESTACAO, jurosPrevistos, resumoGanho, situacaoPrestacoes } from './situacao'
 import {
   useAlocacoes,
@@ -36,7 +38,10 @@ export default function EmprestimoDetalhePage() {
   const aPagar = useMemo(() => {
     const mapa = new Map<string, PrestacaoAPagar>()
     let acumulado = new Decimal(0)
-    for (const p of [...prestacoes].sort((a, b) => a.numero - b.numero)) {
+    const ordem = [...prestacoes]
+      .filter((p) => !p.substituida_em)
+      .sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento) || a.numero - b.numero)
+    for (const p of ordem) {
       const desta = situacao.get(p.id)?.emAberto ?? new Decimal(0)
       acumulado = acumulado.plus(desta)
       if (desta.gt(0)) mapa.set(p.id, { numero: p.numero, valorAte: acumulado, valorDesta: desta })
@@ -122,7 +127,7 @@ export default function EmprestimoDetalhePage() {
         <Card className="p-4"><p className="text-xs text-muted-foreground">Produto</p><p className="mt-1 font-semibold">{emprestimo.produto?.nome}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Montante</p><p className="mt-1 font-bold text-primary">{formatMZN(new Decimal(String(emprestimo.valor_principal)))}</p></Card>
         <Card className="p-4"><p className="text-xs text-muted-foreground">Método</p><p className="mt-1 font-semibold">{NOMES_METODO[emprestimo.metodo_amortizacao]}</p></Card>
-        <Card className="p-4"><p className="text-xs text-muted-foreground">Prazo</p><p className="mt-1 font-semibold">{emprestimo.prazo_prestacoes} prestações</p></Card>
+        <Card className="p-4"><p className="text-xs text-muted-foreground">Prazo</p><p className="mt-1 font-semibold">{emprestimo.prazo_prestacoes} prestações</p>{prestacoes.some((p) => p.renegociacao_id) && <p className="text-xs text-muted-foreground">Plano alterado por renegociação</p>}</Card>
       </div>
 
       {/* Ganho da instituição: os juros do empréstimo */}
@@ -217,6 +222,10 @@ export default function EmprestimoDetalhePage() {
         </Card>
       </div>
 
+      {prestacoes.length > 0 && <SituacaoAtraso emprestimoId={emprestimo.id} />}
+
+      {prestacoes.length > 0 && <Renegociacoes emprestimo={emprestimo} emDivida={resumo.emDivida} />}
+
       {prestacoes.length > 0 && (
         <Card className="p-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -254,7 +263,7 @@ export default function EmprestimoDetalhePage() {
                 {prestacoes.map((p) => {
                   const s = situacao.get(p.id)
                   return (
-                    <tr key={p.id} className="border-b border-border/60">
+                    <tr key={p.id} className={cn('border-b border-border/60', p.substituida_em && 'text-muted-foreground opacity-70')}>
                       <td className="p-2">{p.numero}</td>
                       <td className="p-2">{p.data_vencimento}</td>
                       <td className="p-2 text-right">{formatMZN(new Decimal(p.capital))}</td>

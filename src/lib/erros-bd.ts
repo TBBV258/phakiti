@@ -11,6 +11,8 @@ const RESTRICOES: Record<string, string> = {
   clientes_nuit_check: 'NUIT inválido (9 dígitos).',
   clientes_telefone_check: 'Telefone inválido (ex.: 84 123 4567).',
   cliente_referencias_telefone_check: 'Telefone da referência inválido.',
+  renegociacoes_uma_proposta_uidx: 'Já existe uma proposta de renegociação por decidir para este empréstimo.',
+  cobrancas_uma_aberta_uidx: 'Este empréstimo já tem uma cobrança aberta.',
 }
 
 export function erroBD(erro: PostgrestError | { message: string; code?: string } | null | undefined): Error {
@@ -23,6 +25,9 @@ export function erroBD(erro: PostgrestError | { message: string; code?: string }
     return new Error(
       'Sem permissão para esta operação. Verifique o seu perfil, o dispositivo registado e a validade da licença.',
     )
+  }
+  if (erro.code === 'PGRST202' || erro.code === '42883') {
+    return new Error('Esta função ainda não existe na base de dados: falta aplicar a migração mais recente no Supabase.')
   }
   if (erro.code === '23503') return new Error('O registo está ligado a outros dados e não pode ser alterado assim.')
   if (erro.code === '23514') return new Error('Há dados com formato inválido. Reveja o formulário.')

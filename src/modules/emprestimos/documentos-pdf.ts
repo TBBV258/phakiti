@@ -4,7 +4,7 @@ import { Decimal, formatMZN } from '@/lib/money'
 import type { PlanoAmortizacao } from '@/lib/amortizacao'
 import type { Instituicao } from '@/lib/tipos'
 import { NOMES_ESTADO_EMPRESTIMO, NOMES_METODO, type Emprestimo, type PeriodicidadePrestacao, type Prestacao } from './tipos'
-import { NOMES_ESTADO_PRESTACAO, type SituacaoPrestacao } from './situacao'
+import { NOMES_ESTADO_PRESTACAO, resumoGanho, type SituacaoPrestacao } from './situacao'
 
 export const NOMES_PERIODICIDADE: Record<PeriodicidadePrestacao, string> = {
   semanal: 'Semanal',
@@ -107,18 +107,10 @@ export async function gerarPlanoPrestacoes(dados: {
     ['Prazo', `${e.prazo_prestacoes} prestações`],
   ])
 
-  let totalCapital = new Decimal(0)
-  let totalJuros = new Decimal(0)
-  let totalDevido = new Decimal(0)
-  let totalPago = new Decimal(0)
-  let totalAberto = new Decimal(0)
+  // as prestações substituídas por renegociação contam só pelo que foi pago
+  const resumo = resumoGanho(dados.prestacoes, dados.situacao)
   const linhas: LinhaTabela[] = dados.prestacoes.map((p) => {
     const s = dados.situacao.get(p.id)
-    totalCapital = totalCapital.plus(p.capital)
-    totalJuros = totalJuros.plus(p.juros)
-    totalDevido = totalDevido.plus(p.total)
-    totalPago = totalPago.plus(s?.pago ?? 0)
-    totalAberto = totalAberto.plus(s?.emAberto ?? p.total)
     return {
       celulas: [
         String(p.numero),
@@ -133,7 +125,7 @@ export async function gerarPlanoPrestacoes(dados: {
     }
   })
   linhas.push({
-    celulas: ['', 'Total', formatMZN(totalCapital), formatMZN(totalJuros), formatMZN(totalDevido), formatMZN(totalPago), ''],
+    celulas: ['', 'Total', formatMZN(resumo.capital), formatMZN(resumo.juros), formatMZN(resumo.totalReceber), formatMZN(resumo.pago), ''],
     negrito: true,
   })
 
@@ -150,7 +142,10 @@ export async function gerarPlanoPrestacoes(dados: {
     ],
     linhas,
   )
-  doc.destaque('Ganho previsto (juros)', formatMZN(totalJuros))
-  doc.destaque('Valor em dívida', formatMZN(totalAberto))
+  if (dados.prestacoes.some((p) => p.substituida_em)) {
+    doc.paragrafo('As prestações "Substituída" foram trocadas por prestações novas numa renegociação aprovada; nos totais contam só pelo valor pago.')
+  }
+  doc.destaque('Ganho previsto (juros)', formatMZN(resumo.juros))
+  doc.destaque('Valor em dívida', formatMZN(resumo.emDivida))
   doc.guardar(nomeFicheiro('Plano-prestacoes', e.numero ?? e.id.slice(0, 8)))
 }

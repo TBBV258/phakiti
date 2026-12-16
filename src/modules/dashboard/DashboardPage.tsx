@@ -24,6 +24,7 @@ import { Decimal, formatMZN } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { useAuth } from '@/modules/auth/contexto'
 import { Alerta } from '@/modules/auth/componentes'
+import { CORES_BARRA_RISCO, DESCRICAO_CLASSE_RISCO, NOMES_CLASSE_RISCO, type ClasseRisco } from '@/modules/cobranca/tipos'
 import { CORES_ESTADO_CLIENTE, NOMES_ESTADO_CLIENTE, type Cliente } from '@/modules/clientes/tipos'
 import { formatarTelefone } from '@/modules/clientes/validacao'
 
@@ -79,6 +80,8 @@ interface ResumoCarteira {
   carteiraActiva: Decimal
   par30: Decimal
   desembolsos: { mes: string; valor: Decimal; quantidade: number }[]
+  /** Vazio até a migração da Fase 5 estar aplicada */
+  porClasse: { classe: ClasseRisco; quantidade: number; capital: Decimal }[]
 }
 
 /** null = a função ainda não existe na base (migração por aplicar) */
@@ -99,12 +102,14 @@ function useCarteira(activo: boolean) {
         carteira_activa: number | string
         par30: number | string
         desembolsos: { mes: string; valor: number | string; quantidade: number }[]
+        por_classe?: { classe: ClasseRisco; quantidade: number; capital: number | string }[]
       }
       return {
         emprestimosActivos: r.emprestimos_activos,
         carteiraActiva: new Decimal(r.carteira_activa),
         par30: new Decimal(r.par30),
         desembolsos: r.desembolsos.map((d) => ({ mes: d.mes, valor: new Decimal(d.valor), quantidade: d.quantidade })),
+        porClasse: (r.por_classe ?? []).map((c) => ({ classe: c.classe, quantidade: c.quantidade, capital: new Decimal(c.capital ?? 0) })),
       }
     },
   })
@@ -133,6 +138,42 @@ function GraficoDesembolsos({ dados }: { dados: ResumoCarteira['desembolsos'] })
               </span>
               <span className="font-mono text-xs tabular-nums">
                 {formatMZN(d.valor)} <span className="text-muted-foreground">({d.quantidade})</span>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </article>
+  )
+}
+
+const ORDEM_CLASSES: ClasseRisco[] = ['normal', 'atencao', 'risco', 'perda']
+
+/** Capital em dívida por classe de risco (dias de atraso) */
+function GraficoClasses({ dados }: { dados: ResumoCarteira['porClasse'] }) {
+  const total = dados.reduce((t, d) => t.plus(d.capital), new Decimal(0))
+  return (
+    <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+      <header className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold">Carteira por classe de risco</h2>
+          <p className="text-xs text-muted-foreground">Capital em dívida segundo os dias de atraso</p>
+        </div>
+        <Link to="/app/cobranca" className="text-sm font-semibold text-primary hover:underline">Cobrança</Link>
+      </header>
+      <ul className="space-y-2.5">
+        {ORDEM_CLASSES.map((c) => {
+          const d = dados.find((x) => x.classe === c)
+          const largura = total.isZero() || !d ? 0 : d.capital.div(total).mul(100).toNumber()
+          return (
+            <li key={c} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 text-sm">
+              <span className="text-muted-foreground" title={DESCRICAO_CLASSE_RISCO[c]}>{NOMES_CLASSE_RISCO[c]}</span>
+              <span className="h-3 overflow-hidden rounded-full bg-muted">
+                <span className={cn('block h-full rounded-full', CORES_BARRA_RISCO[c])} style={{ width: `${d ? Math.max(largura, 2) : 0}%` }} />
+              </span>
+              <span className="font-mono text-xs tabular-nums">
+                {total.isZero() || !d ? '0%' : `${largura.toFixed(1).replace('.', ',')}%`}{' '}
+                <span className="text-muted-foreground">({d?.quantidade ?? 0})</span>
               </span>
             </li>
           )
@@ -333,12 +374,16 @@ export default function DashboardPage() {
         ) : (
           <GraficoPorChegar titulo="Desembolsos mensais" descricao="Evolução dos desembolsos em MZN" icone={LineChart} />
         )}
-        <GraficoPorChegar
-          titulo="Carteira em risco (PAR)"
-          descricao="PAR 30, 60 e 90 dias (%)"
-          icone={BarChart3}
-          mensagem="A evolução do PAR aparece com o módulo de cobrança (Fase 5)."
-        />
+        {carteira && carteira.porClasse.length > 0 ? (
+          <GraficoClasses dados={carteira.porClasse} />
+        ) : (
+          <GraficoPorChegar
+            titulo="Carteira por classe de risco"
+            descricao="Capital em dívida segundo os dias de atraso"
+            icone={BarChart3}
+            mensagem={carteira ? 'Aparece quando houver empréstimos activos e a migração da cobrança (Fase 5) estiver aplicada.' : undefined}
+          />
+        )}
       </section>
 
       {/* Clientes recentes */}

@@ -10,6 +10,7 @@ export type EstadoEmprestimo =
   | 'activo'
   | 'liquidado'
   | 'cancelado'
+  | 'abatido'
 export type EstadoAprovacao = 'pendente' | 'aprovado' | 'rejeitado'
 export type TipoGarantia =
   | 'pessoal'
@@ -78,6 +79,56 @@ export interface Prestacao {
   saldo: string
   /** Mora acumulada (Fase 5); 0 enquanto a cobrança não estiver activa */
   mora_devida?: string
+  /** Renegociação que criou esta prestação */
+  renegociacao_id?: string | null
+  /** Renegociação que a substituiu (deixa de estar em dívida) */
+  substituida_por?: string | null
+  substituida_em?: string | null
+}
+
+export type TipoRenegociacao = 'prorrogacao' | 'reescalonamento' | 'reestruturacao' | 'perdao_parcial' | 'abate'
+export type EstadoRenegociacao = 'proposta' | 'aprovada' | 'rejeitada'
+
+export interface Renegociacao {
+  id: string
+  emprestimo_id: string
+  tipo: TipoRenegociacao
+  estado: EstadoRenegociacao
+  observacoes: string | null
+  nova_data_primeiro_vencimento: string | null
+  novo_prazo_prestacoes: number | null
+  nova_taxa_mensal: string | null
+  valor_perdoado: string | null
+  saldo_antes: string | null
+  saldo_depois: string | null
+  observacoes_decisao: string | null
+  criado_por: string | null
+  decidido_por: string | null
+  decidido_em: string | null
+  criado_em: string
+}
+
+// TODO(confirmar): designações e efeitos legais de cada tipo de renegociação.
+export const NOMES_TIPO_RENEGOCIACAO: Record<TipoRenegociacao, string> = {
+  prorrogacao: 'Prorrogação',
+  reescalonamento: 'Reescalonamento',
+  reestruturacao: 'Reestruturação',
+  perdao_parcial: 'Perdão parcial',
+  abate: 'Abate',
+}
+
+export const DESCRICAO_TIPO_RENEGOCIACAO: Record<TipoRenegociacao, string> = {
+  prorrogacao: 'Adia as prestações em aberto para uma nova data, sem mudar os valores.',
+  reescalonamento: 'Novo número de prestações para o valor em dívida, com a mesma taxa de juro.',
+  reestruturacao: 'Novo número de prestações e nova taxa de juro para o valor em dívida.',
+  perdao_parcial: 'Perdoa parte do valor em dívida (primeiro a mora, depois os juros e o capital).',
+  abate: 'Retira o crédito da carteira activa por ser considerado incobrável.',
+}
+
+export const NOMES_ESTADO_RENEGOCIACAO: Record<EstadoRenegociacao, string> = {
+  proposta: 'Por decidir',
+  aprovada: 'Aprovada',
+  rejeitada: 'Rejeitada',
 }
 
 export interface Aprovacao {
@@ -120,4 +171,5 @@ export const NOMES_ESTADO_EMPRESTIMO: Record<EstadoEmprestimo, string> = {
   activo: 'Activo',
   liquidado: 'Liquidado',
   cancelado: 'Cancelado',
+  abatido: 'Abatido',
 }

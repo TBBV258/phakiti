@@ -11,7 +11,9 @@ import type {
   Prestacao,
   ProdutoCredito,
   EstadoAprovacao,
+  Renegociacao,
   TipoGarantia,
+  TipoRenegociacao,
 } from './tipos'
 import type { AlocacaoPagamento } from './situacao'
 
@@ -23,6 +25,7 @@ export const CHAVES = {
   aprovacoes: (id: string) => ['emprestimos', 'aprovacoes', id] as const,
   garantias: (id: string) => ['emprestimos', 'garantias', id] as const,
   alocacoes: (id: string) => ['emprestimos', 'alocacoes', id] as const,
+  renegociacoes: (id: string) => ['emprestimos', 'renegociacoes', id] as const,
 }
 
 export function useProdutos() {
@@ -237,5 +240,73 @@ export function useGuardarGarantia(instituicaoId: string, emprestimoId: string) 
       if (error) throw erroBD(error)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES.garantias(emprestimoId) }),
+  })
+}
+
+export function useRenegociacoes(emprestimoId: string, activo: boolean) {
+  return useQuery({
+    queryKey: CHAVES.renegociacoes(emprestimoId),
+    enabled: activo,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('renegociacoes')
+        .select('*')
+        .eq('emprestimo_id', emprestimoId)
+        .order('criado_em', { ascending: false })
+      if (error) throw erroBD(error)
+      return data as Renegociacao[]
+    },
+  })
+}
+
+export interface PropostaRenegociacao {
+  id: string
+  tipo: TipoRenegociacao
+  observacoes: string
+  novaData: string | null
+  novoPrazo: number | null
+  /** Taxa mensal em fracção (0,05 = 5%) */
+  novaTaxa: string | null
+  valorPerdoado: string | null
+}
+
+export function useProporRenegociacao(emprestimoId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: PropostaRenegociacao) => {
+      const { error } = await supabase.rpc('propor_renegociacao', {
+        p_id: p.id,
+        p_emprestimo_id: emprestimoId,
+        p_tipo: p.tipo,
+        p_observacoes: p.observacoes,
+        p_nova_data_primeiro_vencimento: p.novaData,
+        p_novo_prazo_prestacoes: p.novoPrazo,
+        p_nova_taxa_mensal: p.novaTaxa,
+        p_valor_perdoado: p.valorPerdoado,
+      })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES.renegociacoes(emprestimoId) }),
+  })
+}
+
+export function useDecidirRenegociacao(emprestimoId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, decisao, observacoes }: { id: string; decisao: 'aprovada' | 'rejeitada'; observacoes: string }) => {
+      const { error } = await supabase.rpc('decidir_renegociacao', {
+        p_renegociacao_id: id,
+        p_decisao: decisao,
+        p_observacoes: observacoes,
+      })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: CHAVES.renegociacoes(emprestimoId) })
+      qc.invalidateQueries({ queryKey: CHAVES.prestacoes(emprestimoId) })
+      qc.invalidateQueries({ queryKey: CHAVES.alocacoes(emprestimoId) })
+      qc.invalidateQueries({ queryKey: CHAVES.detalhe(emprestimoId) })
+      qc.invalidateQueries({ queryKey: CHAVES.lista })
+    },
   })
 }
