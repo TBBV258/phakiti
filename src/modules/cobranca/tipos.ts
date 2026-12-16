@@ -106,3 +106,100 @@ export const NOMES_RESULTADO_CONTACTO: Record<ResultadoContacto, string> = {
 export function telefoneDigitos(telefone: string): string {
   return telefone.replace(/\D/g, '')
 }
+
+// -----------------------------------------------------------------------------
+// Acordos de pagamento
+// -----------------------------------------------------------------------------
+export type EstadoAcordo = 'activo' | 'cumprido' | 'incumprido' | 'cancelado'
+export type PeriodicidadeAcordo = 'semanal' | 'quinzenal' | 'mensal'
+
+export interface PrestacaoAcordo {
+  id: string
+  acordo_id: string
+  /** 0 = entrada */
+  numero: number
+  data_vencimento: string
+  valor: string
+}
+
+export interface AcordoPagamento {
+  id: string
+  emprestimo_id: string
+  cobranca_id: string | null
+  estado: EstadoAcordo
+  valor_acordado: string
+  entrada: string
+  numero_prestacoes: number
+  periodicidade: PeriodicidadeAcordo
+  suspender_mora: boolean
+  dias_tolerancia: number
+  observacoes: string | null
+  valor_pago: string
+  exigido_ate_hoje: string
+  proxima_data: string | null
+  actualizado_em: string
+  criado_por: string | null
+  criado_em: string
+  fechado_em: string | null
+  motivo_fecho: string | null
+  prestacoes: PrestacaoAcordo[]
+}
+
+export const NOMES_ESTADO_ACORDO: Record<EstadoAcordo, string> = {
+  activo: 'Em cumprimento',
+  cumprido: 'Cumprido',
+  incumprido: 'Incumprido',
+  cancelado: 'Cancelado',
+}
+
+export const CORES_ESTADO_ACORDO: Record<EstadoAcordo, string> = {
+  activo: 'bg-primary-soft text-primary-soft-foreground',
+  cumprido: 'bg-primary-soft text-primary-soft-foreground',
+  incumprido: 'bg-destructive/15 text-destructive',
+  cancelado: 'bg-muted text-muted-foreground',
+}
+
+export const NOMES_PERIODICIDADE_ACORDO: Record<PeriodicidadeAcordo, string> = {
+  semanal: 'Semanal',
+  quinzenal: 'Quinzenal',
+  mensal: 'Mensal',
+}
+
+// -----------------------------------------------------------------------------
+// Configuração (instituicoes.configuracoes.cobranca)
+// -----------------------------------------------------------------------------
+/** Limite legal da taxa anual de juros de mora (Aviso n.º 8/GBM/2021). TODO(confirmar) vigência. */
+export const TAXA_MORA_MAXIMA = 0.02
+
+export interface ConfiguracaoCobranca {
+  taxa_mora_anual: number
+  dias_carencia: number
+  limiar_atencao: number
+  limiar_risco: number
+  limiar_perda: number
+  acordo_max_prestacoes: number
+  acordo_dias_tolerancia: number
+  acordo_entrada_minima: number
+}
+
+export const CONFIGURACAO_COBRANCA_PADRAO: ConfiguracaoCobranca = {
+  taxa_mora_anual: 0,
+  dias_carencia: 0,
+  limiar_atencao: 1,
+  limiar_risco: 31,
+  limiar_perda: 91,
+  acordo_max_prestacoes: 12,
+  acordo_dias_tolerancia: 3,
+  acordo_entrada_minima: 0,
+}
+
+/** Lê a configuração gravada, com os valores por omissão do servidor */
+export function lerConfiguracaoCobranca(configuracoes: Record<string, unknown> | undefined): ConfiguracaoCobranca {
+  const c = (configuracoes?.cobranca ?? {}) as Partial<Record<keyof ConfiguracaoCobranca, unknown>>
+  const r = { ...CONFIGURACAO_COBRANCA_PADRAO }
+  for (const k of Object.keys(r) as (keyof ConfiguracaoCobranca)[]) {
+    const v = Number(c[k])
+    if (c[k] !== undefined && c[k] !== null && c[k] !== '' && Number.isFinite(v)) r[k] = v
+  }
+  return r
+}

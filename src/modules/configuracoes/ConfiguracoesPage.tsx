@@ -15,6 +15,7 @@ import {
 } from '@/lib/tipos'
 import { useAuth } from '@/modules/auth/contexto'
 import { RegrasClientes } from './RegrasClientes'
+import { RegrasCobranca } from './RegrasCobranca'
 import { Alerta } from '@/modules/auth/componentes'
 import { traduzirErro } from '@/modules/auth/erros'
 import { CORES_ESTADO_DISPOSITIVO, NOMES_ESTADO_DISPOSITIVO, formatarDataHora } from '@/modules/dispositivos/formatos'
@@ -203,10 +204,11 @@ export default function ConfiguracoesPage() {
     <div className="space-y-6 max-w-4xl">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Configurações da instituição</h1>
-        <p className="text-sm text-muted-foreground">Dados da instituição, regras de clientes, utilizadores e dispositivos.</p>
+        <p className="text-sm text-muted-foreground">Dados da instituição, regras de clientes e de cobrança, utilizadores e dispositivos.</p>
       </div>
       <DadosInstituicao />
       <RegrasClientes />
+      <RegrasCobranca />
       {tem('utilizadores.editar') && <UtilizadoresDispositivos />}
     </div>
   )

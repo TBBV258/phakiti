@@ -2,7 +2,7 @@
 // As tarefas abrem e fecham sozinhas com o cálculo diário da situação de crédito.
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronDown, ChevronUp, MessageCircle, Phone, RefreshCw, Search, UserCheck } from 'lucide-react'
+import { ChevronDown, ChevronUp, Handshake, MessageCircle, Phone, RefreshCw, Search, UserCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -12,8 +12,10 @@ import { useAuth } from '@/modules/auth/contexto'
 import { Decimal, formatMZN, parseMZN } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { hojeIso } from '@/modules/emprestimos/situacao'
+import { FormularioAcordo, ResumoAcordo } from './Acordos'
 import {
   MigracaoEmFalta,
+  useAcordos,
   useActualizarSituacao,
   useAtribuirCobranca,
   useCobrancas,
@@ -31,6 +33,8 @@ import {
   NOMES_RESULTADO_CONTACTO,
   NOMES_TIPO_CONTACTO,
   telefoneDigitos,
+  lerConfiguracaoCobranca,
+  type AcordoPagamento,
   type ClasseRisco,
   type Cobranca,
   type ResultadoContacto,
@@ -149,14 +153,19 @@ function LinhaCobranca({
   cobranca,
   situacao,
   nomes,
+  acordos = [],
 }: {
   cobranca: Cobranca
   situacao: SituacaoCredito | undefined
   nomes: Map<string, string>
+  acordos?: AcordoPagamento[]
 }) {
   const { tem, instituicao, perfil } = useAuth()
   const atribuir = useAtribuirCobranca()
-  const [painel, setPainel] = useState<null | 'historico' | TipoContacto>(null)
+  const [painel, setPainel] = useState<null | 'historico' | 'acordo' | TipoContacto>(null)
+  const acordoActivo = acordos.find((a) => a.estado === 'activo')
+  // acordos feitos durante esta cobrança (o activo ou os fechados desde que abriu)
+  const acordosDaCobranca = acordos.filter((a) => a.estado === 'activo' || a.criado_em >= cobranca.aberta_em)
   const [erro, setErro] = useState('')
   const e = cobranca.emprestimo
   const nome = e?.cliente?.nome ?? e?.grupo?.nome ?? '—'
@@ -221,8 +230,13 @@ function LinhaCobranca({
           </Button>
         )}
         {podeContactar && (
-          <Button size="sm" variant={painel && painel !== 'historico' ? 'default' : 'outline'} onClick={() => setPainel(painel && painel !== 'historico' ? null : 'visita')}>
+          <Button size="sm" variant={painel && painel !== 'historico' && painel !== 'acordo' ? 'default' : 'outline'} onClick={() => setPainel(painel && painel !== 'historico' && painel !== 'acordo' ? null : 'visita')}>
             Registar contacto
+          </Button>
+        )}
+        {podeContactar && !acordoActivo && situacao && Number(situacao.valor_em_atraso) > 0 && (
+          <Button size="sm" variant={painel === 'acordo' ? 'default' : 'outline'} onClick={() => setPainel(painel === 'acordo' ? null : 'acordo')}>
+            <Handshake size={15} /> Acordo de pagamento
           </Button>
         )}
         {aberta && tem('cobrancas.editar') && cobranca.atribuida_a !== perfil?.user_id && (
@@ -233,7 +247,21 @@ function LinhaCobranca({
         </Button>
       </div>
       {erro && <p className="px-4 pb-3 text-sm text-destructive">{erro}</p>}
-      {painel && (
+      {acordosDaCobranca.length > 0 && (
+        <div className="space-y-2 border-t border-border px-4 py-3">
+          {acordosDaCobranca.map((a) => <ResumoAcordo key={a.id} acordo={a} />)}
+        </div>
+      )}
+      {painel === 'acordo' && situacao && (
+        <div className="border-t border-border bg-muted/30 p-4">
+          <FormularioAcordo
+            emprestimoId={cobranca.emprestimo_id}
+            valorEmAtraso={new Decimal(situacao.valor_em_atraso)}
+            aoFechar={() => setPainel(null)}
+          />
+        </div>
+      )}
+      {painel && painel !== 'acordo' && (
         <div className="space-y-3 border-t border-border bg-muted/30 p-4">
           {painel !== 'historico' && podeContactar && (
             <FormularioContacto key={painel} cobranca={cobranca} tipoInicial={painel} aoFechar={() => setPainel('historico')} />
@@ -246,7 +274,7 @@ function LinhaCobranca({
 }
 
 export default function CobrancaPage() {
-  const { tem, perfil } = useAuth()
+  const { tem, perfil, instituicao } = useAuth()
   const [abertas, setAbertas] = useState(true)
   const [pesquisa, setPesquisa] = useState('')
   const [classe, setClasse] = useState<ClasseRisco | ''>('')
@@ -255,6 +283,8 @@ export default function CobrancaPage() {
   const { data: cobrancas = [], isLoading, error } = useCobrancas(abertas)
   const { data: situacoes = new Map<string, SituacaoCredito>() } = useSituacoesCredito()
   const { data: nomes = new Map<string, string>() } = useUtilizadores()
+  const { data: acordos = new Map<string, AcordoPagamento[]>() } = useAcordos()
+  const cfg = lerConfiguracaoCobranca(instituicao?.configuracoes)
   const actualizar = useActualizarSituacao()
 
   const totais = useMemo(() => {
@@ -342,7 +372,11 @@ export default function CobrancaPage() {
             })}
           </ul>
           {/* TODO(confirmar): classes e limiares de dias segundo o Banco de Moçambique */}
-          <p className="mt-3 text-xs text-muted-foreground">Atenção: 1–30 dias · Risco: 31–90 dias · Perda provável: mais de 90 dias.</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Atenção: {cfg.limiar_atencao}–{cfg.limiar_risco - 1} dias · Risco: {cfg.limiar_risco}–{cfg.limiar_perda - 1} dias · Perda provável: {cfg.limiar_perda} dias ou mais
+            {' · '}mora {cfg.taxa_mora_anual > 0 ? `${(cfg.taxa_mora_anual * 100).toFixed(2).replace('.', ',')}% ao ano` : 'desligada'}
+            {tem('configuracoes.ler') && <> · <Link to="/app/configuracoes" className="text-primary hover:underline">alterar</Link></>}
+          </p>
         </Card>
       </section>
 
@@ -366,7 +400,7 @@ export default function CobrancaPage() {
 
       <div className="space-y-3">
         {isLoading && <p className="text-sm text-muted-foreground">A carregar…</p>}
-        {lista.map((c) => <LinhaCobranca key={c.id} cobranca={c} situacao={situacoes.get(c.emprestimo_id)} nomes={nomes} />)}
+        {lista.map((c) => <LinhaCobranca key={c.id} cobranca={c} situacao={situacoes.get(c.emprestimo_id)} nomes={nomes} acordos={acordos.get(c.emprestimo_id)} />)}
         {!isLoading && lista.length === 0 && (
           <Card className="p-10 text-center text-sm text-muted-foreground">
             {abertas ? 'Nenhum empréstimo em atraso. As cobranças aparecem aqui quando uma prestação vence sem pagamento.' : 'Sem cobranças fechadas.'}

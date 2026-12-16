@@ -13,6 +13,7 @@ const RESTRICOES: Record<string, string> = {
   cliente_referencias_telefone_check: 'Telefone da referência inválido.',
   renegociacoes_uma_proposta_uidx: 'Já existe uma proposta de renegociação por decidir para este empréstimo.',
   cobrancas_uma_aberta_uidx: 'Este empréstimo já tem uma cobrança aberta.',
+  acordos_um_activo_uidx: 'Este empréstimo já tem um acordo de pagamento activo.',
 }
 
 export function erroBD(erro: PostgrestError | { message: string; code?: string } | null | undefined): Error {

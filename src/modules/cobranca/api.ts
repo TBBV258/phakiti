@@ -1,7 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
-import type { Cobranca, ContactoCobranca, ResultadoContacto, SituacaoCredito, TipoContacto } from './tipos'
+import type {
+  AcordoPagamento,
+  Cobranca,
+  ConfiguracaoCobranca,
+  ContactoCobranca,
+  PeriodicidadeAcordo,
+  ResultadoContacto,
+  SituacaoCredito,
+  TipoContacto,
+} from './tipos'
 
 export const CHAVES_COBRANCA = {
   tudo: ['cobranca'] as const,
@@ -10,6 +19,7 @@ export const CHAVES_COBRANCA = {
   situacao: (emprestimoId: string) => ['cobranca', 'situacao', emprestimoId] as const,
   contactos: (cobrancaId: string) => ['cobranca', 'contactos', cobrancaId] as const,
   utilizadores: ['cobranca', 'utilizadores'] as const,
+  acordos: ['cobranca', 'acordos'] as const,
 }
 
 /** Erro de tabela/função em falta: a migração da Fase 5 ainda não foi aplicada */
@@ -154,5 +164,89 @@ export function useAtribuirCobranca() {
       if (error) throw erroBD(error)
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_COBRANCA.tudo }),
+  })
+}
+
+/** Acordos de pagamento da instituição (activos e recentes), por empréstimo: o activo ou o mais recente */
+export function useAcordos() {
+  return useQuery({
+    queryKey: CHAVES_COBRANCA.acordos,
+    retry: (n, e) => !(e instanceof MigracaoEmFalta) && n < 2,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('acordos_pagamento')
+        .select('*, prestacoes:acordo_prestacoes(*)')
+        .order('criado_em', { ascending: false })
+        .limit(1000)
+      if (error) throw semMigracao(error) ? new MigracaoEmFalta() : erroBD(error)
+      const mapa = new Map<string, AcordoPagamento[]>()
+      for (const a of (data ?? []) as AcordoPagamento[]) {
+        a.prestacoes = [...(a.prestacoes ?? [])].sort((x, y) => x.numero - y.numero)
+        mapa.set(a.emprestimo_id, [...(mapa.get(a.emprestimo_id) ?? []), a])
+      }
+      return mapa
+    },
+  })
+}
+
+export interface NovoAcordo {
+  id: string
+  emprestimoId: string
+  entrada: string
+  dataEntrada: string | null
+  numeroPrestacoes: number
+  periodicidade: PeriodicidadeAcordo
+  primeiraData: string
+  suspenderMora: boolean
+  observacoes: string
+}
+
+export function useCriarAcordo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (a: NovoAcordo) => {
+      const { error } = await supabase.rpc('criar_acordo_pagamento', {
+        p_id: a.id,
+        p_emprestimo_id: a.emprestimoId,
+        p_entrada: a.entrada,
+        p_data_entrada: a.dataEntrada,
+        p_numero_prestacoes: a.numeroPrestacoes,
+        p_periodicidade: a.periodicidade,
+        p_primeira_data: a.primeiraData,
+        p_suspender_mora: a.suspenderMora,
+        p_observacoes: a.observacoes,
+      })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_COBRANCA.tudo }),
+  })
+}
+
+export function useCancelarAcordo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, motivo }: { id: string; motivo: string }) => {
+      const { error } = await supabase.rpc('cancelar_acordo_pagamento', { p_acordo_id: id, p_motivo: motivo })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES_COBRANCA.tudo }),
+  })
+}
+
+export function useGuardarConfiguracaoCobranca() {
+  return useMutation({
+    mutationFn: async (c: ConfiguracaoCobranca) => {
+      const { error } = await supabase.rpc('guardar_configuracao_cobranca', {
+        p_taxa_mora_anual: c.taxa_mora_anual,
+        p_dias_carencia: c.dias_carencia,
+        p_limiar_atencao: c.limiar_atencao,
+        p_limiar_risco: c.limiar_risco,
+        p_limiar_perda: c.limiar_perda,
+        p_acordo_max_prestacoes: c.acordo_max_prestacoes,
+        p_acordo_dias_tolerancia: c.acordo_dias_tolerancia,
+        p_acordo_entrada_minima: c.acordo_entrada_minima,
+      })
+      if (error) throw erroBD(error)
+    },
   })
 }
