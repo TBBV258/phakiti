@@ -10,6 +10,7 @@ import { abrirFicheiro } from '@/lib/documentos'
 import { formatMZN, Decimal } from '@/lib/money'
 import { cn } from '@/lib/utils'
 import { gerarPlanoPrestacoes } from './documentos-pdf'
+import { PontuacaoRisco } from '@/modules/clientes/Pontuacao'
 import PagarPrestacao, { type PrestacaoAPagar } from './PagarPrestacao'
 import Renegociacoes from './Renegociacoes'
 import SituacaoAtraso from '@/modules/cobranca/SituacaoAtraso'
@@ -162,6 +163,10 @@ export default function EmprestimoDetalhePage() {
           <p className="mt-1 font-mono font-bold text-primary">{formatMZN(jurosPrevistos(emprestimo))}</p>
           <p className="text-xs text-muted-foreground">Calculado pelas condições do pedido; o plano definitivo é gerado no desembolso.</p>
         </Card>
+      )}
+
+      {(emprestimo.estado === 'pedido' || emprestimo.estado === 'em_analise') && emprestimo.cliente && tem('clientes.ler') && (
+        <PontuacaoRisco clienteId={emprestimo.cliente.id} compacto />
       )}
 
       {(emprestimo.estado === 'pedido' || emprestimo.estado === 'em_analise') && tem('emprestimos.aprovar') && (

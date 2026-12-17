@@ -237,3 +237,109 @@ export function useGruposDoCliente(clienteId: string) {
     },
   })
 }
+
+// -----------------------------------------------------------------------------
+// Pontuação de risco e histórico de crédito do cliente
+// -----------------------------------------------------------------------------
+export type BandaPontuacao = 'A' | 'B' | 'C' | 'D'
+
+export interface PontuacaoCliente {
+  pontuacao: number
+  banda: BandaPontuacao
+  sem_historico: boolean
+  factores: { descricao: string; pontos: number }[]
+  dados: {
+    emprestimos_liquidados: number
+    emprestimos_activos: number
+    emprestimos_abatidos: number
+    dias_atraso_actual: number
+    prestacoes_vencidas: number
+    prestacoes_pagas_com_atraso: number
+    acordos_cumpridos: number
+    acordos_incumpridos: number
+    renegociacoes_aprovadas: number
+  }
+}
+
+/** Função ainda não criada no Supabase (migração por aplicar) */
+function semFuncao(erro: { code?: string }) {
+  return erro.code === 'PGRST202' || erro.code === '42883'
+}
+
+export function usePontuacaoCliente(clienteId: string | undefined) {
+  return useQuery({
+    queryKey: ['clientes', 'pontuacao', clienteId ?? ''],
+    enabled: !!clienteId,
+    retry: 1,
+    queryFn: async (): Promise<PontuacaoCliente | null> => {
+      const { data, error } = await supabase.rpc('pontuacao_cliente', { p_cliente_id: clienteId! })
+      if (error) {
+        if (semFuncao(error)) return null
+        throw erroBD(error)
+      }
+      return data as PontuacaoCliente
+    },
+  })
+}
+
+/** Pontuação de todos os clientes da instituição (Map cliente → pontuação) */
+export function usePontuacoesClientes() {
+  return useQuery({
+    queryKey: ['clientes', 'pontuacoes'],
+    retry: 1,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('pontuacoes_clientes')
+      if (error) {
+        if (semFuncao(error)) return new Map<string, { pontuacao: number; banda: BandaPontuacao }>()
+        throw erroBD(error)
+      }
+      const mapa = new Map<string, { pontuacao: number; banda: BandaPontuacao }>()
+      for (const l of (data ?? []) as { cliente_id: string; pontuacao: number; banda: BandaPontuacao }[]) {
+        mapa.set(l.cliente_id, { pontuacao: l.pontuacao, banda: l.banda })
+      }
+      return mapa
+    },
+  })
+}
+
+export interface EmprestimoDoCliente {
+  id: string
+  numero: string
+  valor_principal: string
+  prazo_prestacoes: number
+  periodicidade: string
+  estado: string
+  data_pedido: string
+  desembolsado_em: string | null
+  situacao: { dias_atraso: number; classe_risco: string; capital_em_divida: string } | null
+}
+
+export function useEmprestimosDoCliente(clienteId: string) {
+  return useQuery({
+    queryKey: ['clientes', 'emprestimos', clienteId],
+    queryFn: async (): Promise<EmprestimoDoCliente[]> => {
+      const { data, error } = await supabase
+        .from('emprestimos')
+        .select(
+          'id, numero, valor_principal, prazo_prestacoes, periodicidade, estado, data_pedido, desembolsado_em, situacao:situacao_credito(dias_atraso, classe_risco, capital_em_divida)',
+        )
+        .eq('cliente_id', clienteId)
+        .order('data_pedido', { ascending: false })
+      if (error) {
+        // sem a tabela situacao_credito (Fase 5 por aplicar) lê só os empréstimos
+        const simples = await supabase
+          .from('emprestimos')
+          .select('id, numero, valor_principal, prazo_prestacoes, periodicidade, estado, data_pedido, desembolsado_em')
+          .eq('cliente_id', clienteId)
+          .order('data_pedido', { ascending: false })
+        if (simples.error) throw erroBD(simples.error)
+        return (simples.data ?? []).map((e) => ({ ...e, situacao: null })) as EmprestimoDoCliente[]
+      }
+      return (data ?? []).map((e) => ({
+        ...e,
+        situacao: Array.isArray(e.situacao) ? (e.situacao[0] ?? null) : (e.situacao ?? null),
+      })) as EmprestimoDoCliente[]
+    },
+  })
+}

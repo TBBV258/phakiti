@@ -8,7 +8,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { CabecalhoPagina, Etiqueta } from '@/components/formulario'
 import { useAuth } from '@/modules/auth/contexto'
 import { Alerta } from '@/modules/auth/componentes'
-import { useClientes } from './api'
+import { useClientes, usePontuacoesClientes } from './api'
+import { EtiquetaPontuacao } from './Pontuacao'
 import { CORES_ESTADO_CLIENTE, CORES_RISCO, NOMES_ESTADO_CLIENTE, NOMES_RISCO, type EstadoCliente } from './tipos'
 import { formatarTelefone } from './validacao'
 
@@ -19,6 +20,7 @@ export default function ClientesPage() {
   const [estado, setEstado] = useState<EstadoCliente | ''>('activo')
   const termo = useDeferredValue(pesquisa)
   const { data, isLoading, error } = useClientes(termo, estado)
+  const { data: pontuacoes } = usePontuacoesClientes()
 
   return (
     <div>
@@ -106,6 +108,7 @@ export default function ClientesPage() {
                     <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Telefone</th>
                     <th className="px-4 py-2.5 font-medium hidden lg:table-cell">Bairro</th>
                     <th className="px-4 py-2.5 font-medium">Risco</th>
+                    <th className="px-4 py-2.5 font-medium hidden sm:table-cell">Pontuação</th>
                     <th className="px-4 py-2.5 font-medium">Estado</th>
                   </tr>
                 </thead>
@@ -127,6 +130,13 @@ export default function ClientesPage() {
                       <td className="px-4 py-2.5 hidden lg:table-cell">{c.bairro ?? '—'}</td>
                       <td className="px-4 py-2.5">
                         <Etiqueta className={CORES_RISCO[c.risco_cliente]}>{NOMES_RISCO[c.risco_cliente]}</Etiqueta>
+                      </td>
+                      <td className="px-4 py-2.5 hidden sm:table-cell">
+                        {pontuacoes?.get(c.id) ? (
+                          <EtiquetaPontuacao {...pontuacoes.get(c.id)!} />
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="px-4 py-2.5">
                         <Etiqueta className={CORES_ESTADO_CLIENTE[c.estado]}>{NOMES_ESTADO_CLIENTE[c.estado]}</Etiqueta>

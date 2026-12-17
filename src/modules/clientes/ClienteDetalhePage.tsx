@@ -38,6 +38,7 @@ import {
 } from './tipos'
 import { esquemaReferencia, formatarTelefone, type FormReferencia } from './validacao'
 import { NOMES_PAPEL_MEMBRO } from '@/modules/grupos/tipos'
+import { HistoricoCredito, PontuacaoRisco } from './Pontuacao'
 
 function data(d: string | null) {
   if (!d) return '—'
@@ -318,7 +319,7 @@ export default function ClienteDetalhePage() {
             <Etiqueta className={CORES_RISCO[c.risco_cliente]}>Risco {NOMES_RISCO[c.risco_cliente].toLowerCase()}</Etiqueta>
           </span>
         }
-        descricao="O histórico de empréstimos, pagamentos e classificação aparece aqui a partir da Fase 3."
+        descricao="Dados, histórico de crédito e pontuação de risco do cliente."
       >
         {tem('clientes.editar') && (
           <Button variant="outline" asChild>
@@ -332,7 +333,11 @@ export default function ClienteDetalhePage() {
 
       {c.estado === 'bloqueado' && <Alerta>Cliente bloqueado: não pode receber novos créditos.</Alerta>}
 
-      <DadosCliente c={c} />
+      <div className="grid gap-5 lg:grid-cols-[2fr_1fr]">
+        <DadosCliente c={c} />
+        <PontuacaoRisco clienteId={c.id} />
+      </div>
+      {tem('emprestimos.ler') && <HistoricoCredito clienteId={c.id} />}
       {tem('documentos.ler') && <Documentos c={c} />}
       <div className="grid gap-5 lg:grid-cols-2">
         <Referencias clienteId={c.id} />
