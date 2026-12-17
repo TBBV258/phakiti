@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Hammer } from 'lucide-react'
 import LandingPage from '@/pages/landing/LandingPage'
 import { AppShell } from '@/app/AppShell'
 import DashboardPage from '@/modules/dashboard/DashboardPage'
@@ -30,6 +29,8 @@ import ProdutosPage from '@/modules/emprestimos/ProdutosPage'
 import PagamentosPage from '@/modules/pagamentos/PagamentosPage'
 import SuperAdminPage from '@/modules/superadmin/SuperAdminPage'
 import CobrancaPage from '@/modules/cobranca/CobrancaPage'
+import ReclamacoesPage from '@/modules/reclamacoes/ReclamacoesPage'
+import RelatoriosPage from '@/modules/relatorios/RelatoriosPage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,20 +41,6 @@ const queryClient = new QueryClient({
   },
 })
 
-// Página de placeholder para módulos ainda a desenvolver
-function EmDesenvolvimento({ nome }: { nome: string }) {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-card px-6 py-16 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
-        <Hammer size={22} />
-      </span>
-      <h2 className="text-xl font-semibold">{nome}</h2>
-      <p className="max-w-sm text-sm text-muted-foreground">
-        Este módulo está em desenvolvimento e fica disponível nas próximas actualizações.
-      </p>
-    </div>
-  )
-}
 function AreaApp() {
   return (
     <RotaProtegida>
@@ -107,8 +94,8 @@ export default function App() {
               <Route path="emprestimos/:id" element={<RotaProtegida permissao="emprestimos.ler"><EmprestimoDetalhePage /></RotaProtegida>} />
               <Route path="pagamentos" element={<RotaProtegida permissao="pagamentos.ler"><PagamentosPage /></RotaProtegida>} />
               <Route path="cobranca" element={<RotaProtegida permissao="cobrancas.ler"><CobrancaPage /></RotaProtegida>} />
-              <Route path="reclamacoes" element={<EmDesenvolvimento nome="Módulo de Reclamações — Fase 6" />} />
-              <Route path="relatorios" element={<EmDesenvolvimento nome="Módulo de Relatórios — Fase 6" />} />
+              <Route path="reclamacoes" element={<RotaProtegida permissao="reclamacoes.ler"><ReclamacoesPage /></RotaProtegida>} />
+              <Route path="relatorios" element={<RelatoriosPage />} />
               <Route
                 path="configuracoes"
                 element={

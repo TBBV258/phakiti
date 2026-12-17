@@ -332,7 +332,16 @@ export class DocumentoPdf {
       }
       const corTexto = linha.destaque === 'negativo' ? CORES_PDF.negativo : CORES_PDF.texto
       this.fonte(8.5, linha.negrito ? 'bold' : 'normal', corTexto)
-      linha.celulas.forEach((celula, i) => this.escrever(celula, posTexto(i), this.y + 4.1, { align: colunas[i]?.alinhar ?? 'left' }))
+      linha.celulas.forEach((celula, i) => {
+        // corta o texto que não cabe na coluna (relatórios com muitas colunas)
+        const max = (colunas[i]?.largura ?? total) * escala - 3
+        let t = textoPdf(celula)
+        if (this.pdf.getTextWidth(t) > max) {
+          while (t.length > 1 && this.pdf.getTextWidth(`${t}...`) > max) t = t.slice(0, -1)
+          t = `${t}...`
+        }
+        this.pdf.text(t, posTexto(i), this.y + 4.1, { align: colunas[i]?.alinhar ?? 'left' })
+      })
       this.y += alturaLinha
     })
     this.cor(CORES_PDF.linha, 'traco')
