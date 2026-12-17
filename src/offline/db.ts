@@ -12,7 +12,7 @@
 import Dexie, { type Table } from 'dexie'
 import type { Dispositivo, EstadoDispositivo, Instituicao, Licenca, Perfil } from '@/lib/tipos'
 
-export type TipoOperacao = 'criar_cliente' | 'editar_cliente' | 'registar_pagamento'
+export type TipoOperacao = 'criar_cliente' | 'editar_cliente' | 'registar_pagamento' | 'documento_cliente'
 
 export interface OperacaoPendente {
   /** uuid da operação; nos pagamentos é também a chave de idempotência */

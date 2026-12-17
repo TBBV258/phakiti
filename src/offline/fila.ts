@@ -85,6 +85,38 @@ async function executar(op: OperacaoPendente): Promise<'ok' | 'rede' | string> {
       return erroBD(error).message
     }
 
+    if (op.tipo === 'documento_cliente') {
+      const d = op.dados as { clienteId: string; tipo: string; validade: string | null; descricao: string | null }
+      let caminho = op.caminhoCarregado
+      if (!caminho) {
+        if (!op.ficheiro) return 'O ficheiro perdeu-se neste dispositivo. Descarte e carregue de novo.'
+        caminho = `${op.instituicao}/clientes/${d.clienteId}/${crypto.randomUUID()}.${extensao(op.nomeFicheiro, op.ficheiro.type)}`
+        const { error } = await supabase.storage
+          .from(BUCKET_DOCUMENTOS)
+          .upload(caminho, op.ficheiro, { contentType: op.ficheiro.type, upsert: false })
+        if (error) return semLigacao(error) ? 'rede' : `Falha ao carregar o documento: ${error.message}`
+        await dbOffline.outbox.update(op.id, { caminhoCarregado: caminho })
+      }
+      const { error } = await supabase.from('cliente_documentos').insert({
+        id: op.id,
+        cliente_id: d.clienteId,
+        tipo: d.tipo,
+        descricao: d.descricao,
+        validade: d.validade,
+        ficheiro_path: caminho,
+        nome_ficheiro: (op.nomeFicheiro ?? 'documento').slice(0, 200),
+        mime_type: op.ficheiro?.type ?? null,
+        tamanho_bytes: op.ficheiro?.size ?? null,
+      })
+      if (!error) return 'ok'
+      if (error.code === '23505' && /cliente_documentos_pkey/.test(error.message)) return 'ok'
+      if (semLigacao(error)) return 'rede'
+      // recusado: não deixar o ficheiro órfão; ao tentar de novo é carregado outra vez
+      await limparFicheiro(caminho)
+      await dbOffline.outbox.update(op.id, { caminhoCarregado: undefined })
+      return erroBD(error).message
+    }
+
     // registar_pagamento
     const d = op.dados as { emprestimoId: string; valor: string; dataPagamento: string; referencia: string }
     let caminho = op.caminhoCarregado

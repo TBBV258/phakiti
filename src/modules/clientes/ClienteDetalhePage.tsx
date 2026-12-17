@@ -161,14 +161,15 @@ function Documentos({ c }: { c: Cliente }) {
       erro={docs.error}
       podeCarregar={tem('documentos.criar') && c.estado !== 'bloqueado'}
       podeEditar={tem('documentos.editar')}
-      aoCarregar={(d) =>
-        carregar.mutateAsync({
+      aoCarregar={async (d) => {
+        const offline = await carregar.mutateAsync({
           tipo: d.tipo as TipoDocumentoCliente,
           ficheiro: d.ficheiro,
           validade: d.data,
           descricao: d.descricao,
         })
-      }
+        if (offline) return 'Sem ligação: o documento ficou guardado neste dispositivo e será enviado automaticamente quando houver rede.'
+      }}
       aoVerificar={(id, verificado) => verificar.mutateAsync({ id, verificado })}
       aoApagar={(d) => apagar.mutateAsync(docs.data!.find((x) => x.id === d.id)!)}
       topo={<DocumentosEmFalta clienteId={c.id} />}

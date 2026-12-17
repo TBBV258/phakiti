@@ -138,11 +138,34 @@ export function useDocumentosEmFalta(clienteId: string, valor?: string | null) {
 
 export function useCarregarDocumentoCliente(instituicaoId: string, clienteId: string) {
   const qc = useQueryClient()
+  const { sessao } = useAuth()
   return useMutation({
-    mutationFn: async (p: { tipo: TipoDocumentoCliente; ficheiro: File; validade: string | null; descricao: string | null }) => {
-      const caminho = await carregarFicheiro(instituicaoId, 'clientes', clienteId, p.ficheiro)
+    // 'always': sem ligação o documento fica guardado neste dispositivo e entra na fila
+    networkMode: 'always',
+    mutationFn: async (p: { tipo: TipoDocumentoCliente; ficheiro: File; validade: string | null; descricao: string | null }): Promise<boolean> => {
+      const id = crypto.randomUUID()
+      const paraFila = async () => {
+        await enfileirar({
+          id,
+          tipo: 'documento_cliente',
+          utilizador: sessao!.user.id,
+          instituicao: instituicaoId,
+          resumo: `Documento do cliente: ${p.ficheiro.name.slice(0, 60)}`,
+          dados: { clienteId, tipo: p.tipo, validade: p.validade, descricao: p.descricao },
+          ficheiro: p.ficheiro,
+        })
+        return true
+      }
+      if (!navigator.onLine) return paraFila()
+      let caminho: string
+      try {
+        caminho = await carregarFicheiro(instituicaoId, 'clientes', clienteId, p.ficheiro)
+      } catch (e) {
+        if (semLigacao(e)) return paraFila()
+        throw e
+      }
       const { error } = await supabase.from('cliente_documentos').insert({
-        id: crypto.randomUUID(),
+        id,
         cliente_id: clienteId,
         tipo: p.tipo,
         descricao: p.descricao,
@@ -155,10 +178,13 @@ export function useCarregarDocumentoCliente(instituicaoId: string, clienteId: st
       if (error) {
         // não deixa ficheiros órfãos no Storage
         await limparFicheiro(caminho)
+        if (semLigacao(error)) return paraFila()
         throw erroBD(error)
       }
+      return false
     },
-    onSuccess: () => {
+    onSuccess: (offline) => {
+      if (offline) return
       qc.invalidateQueries({ queryKey: CHAVES.documentos(clienteId) })
       qc.invalidateQueries({ queryKey: CHAVES.emFalta(clienteId) })
     },

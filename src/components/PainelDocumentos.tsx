@@ -44,7 +44,8 @@ interface Props {
   erro?: Error | null
   podeCarregar: boolean
   podeEditar: boolean
-  aoCarregar: (d: NovoDocumento) => Promise<void>
+  /** Pode devolver um aviso (ex.: guardado para enviar quando houver ligação) */
+  aoCarregar: (d: NovoDocumento) => Promise<void | string>
   aoVerificar: (id: string, verificado: boolean) => Promise<void>
   aoApagar: (d: DocumentoPainel) => Promise<void>
   /** Destaques (ex.: documentos em falta) mostrados acima da lista */
@@ -66,6 +67,7 @@ export function PainelDocumentos(p: Props) {
   const [descricao, setDescricao] = useState('')
   const [ficheiro, setFicheiro] = useState<File | null>(null)
   const [erroLocal, setErroLocal] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
   const [aCarregar, setACarregar] = useState(false)
   const [ocupado, setOcupado] = useState<string | null>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -75,13 +77,15 @@ export function PainelDocumentos(p: Props) {
   async function carregar(e: React.FormEvent) {
     e.preventDefault()
     setErroLocal(null)
+    setAviso(null)
     if (!ficheiro) return setErroLocal('Escolha um ficheiro.')
     const invalido = validarFicheiro(ficheiro)
     if (invalido) return setErroLocal(invalido)
     if (p.dataEValidade && pedeData && data && data < hoje) return setErroLocal('O documento já está fora da validade.')
     setACarregar(true)
     try {
-      await p.aoCarregar({ tipo, ficheiro, data: pedeData && data ? data : null, descricao: descricao.trim() || null })
+      const r = await p.aoCarregar({ tipo, ficheiro, data: pedeData && data ? data : null, descricao: descricao.trim() || null })
+      if (typeof r === 'string') setAviso(r)
       setFicheiro(null)
       setData('')
       setDescricao('')
@@ -115,6 +119,7 @@ export function PainelDocumentos(p: Props) {
         {p.topo}
         {p.erro && <Alerta>{p.erro.message}</Alerta>}
         {erroLocal && <Alerta>{erroLocal}</Alerta>}
+        {aviso && <Alerta tipo="info">{aviso}</Alerta>}
 
         {p.carregando ? (
           <Skeleton className="h-20 w-full" />
