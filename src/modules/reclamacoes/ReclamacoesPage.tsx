@@ -358,7 +358,7 @@ export default function ReclamacoesPage() {
       {!tem('reclamacoes.criar') && (
         <Alerta tipo="info">
           Por regra o serviço de reclamações é autónomo das áreas de negócio: só utilizadores com o perfil
-          «Reclamações» registam e respondem. Pode criar esse utilizador em Configurações → Utilizadores.
+          «Reclamações» registam e respondem. O seu perfil pode consultar o livro e o relatório mensal.
         </Alerta>
       )}
 
