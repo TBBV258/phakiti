@@ -58,7 +58,7 @@ O protótipo [superadmin/superadmin.html](file:///P:/superadmin/superadmin.html)
 | #pg-financeiro | /superadmin/financeiro | src/pages/superadmin/FinanceiroPage.tsx | Histórico e validação de comprovativos de transferência para pagamento de licenças SaaS. |
 | #pg-sistema | /superadmin/sistema | src/pages/superadmin/SistemaPage.tsx | Monitorização de infraestrutura, estado da base de dados Supabase, jobs pg_cron e logs de auditoria global. |
 
----
+----
 
 ## 🎨 3. Design System e Identidade Visual
 

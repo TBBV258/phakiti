@@ -10,3 +10,5 @@ Regras:
 - Um módulo por pasta em src/modules; componentes shadcn em src/components/ui.
 - Cada fase termina com testes e uma demonstração funcional.
 - Marcar com TODO(confirmar) tudo o que depende de validação legal.
+ 
+ 
