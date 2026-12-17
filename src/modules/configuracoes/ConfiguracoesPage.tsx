@@ -16,6 +16,7 @@ import {
 import { useAuth } from '@/modules/auth/contexto'
 import { RegrasClientes } from './RegrasClientes'
 import { RegrasCobranca } from './RegrasCobranca'
+import { TrabalhoOffline } from './TrabalhoOffline'
 import { Alerta } from '@/modules/auth/componentes'
 import { traduzirErro } from '@/modules/auth/erros'
 import { CORES_ESTADO_DISPOSITIVO, NOMES_ESTADO_DISPOSITIVO, formatarDataHora } from '@/modules/dispositivos/formatos'
@@ -209,6 +210,7 @@ export default function ConfiguracoesPage() {
       <DadosInstituicao />
       <RegrasClientes />
       <RegrasCobranca />
+      <TrabalhoOffline />
       {tem('utilizadores.editar') && <UtilizadoresDispositivos />}
     </div>
   )

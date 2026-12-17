@@ -24,6 +24,7 @@ import { situacaoLicenca } from '@/lib/licenca'
 import { NOMES_PAPEL } from '@/lib/tipos'
 import { useAuth } from '@/modules/auth/contexto'
 import { TrialBanner } from '@/modules/licenca/TrialBanner'
+import { IndicadorLigacao } from '@/offline/IndicadorLigacao'
 
 interface NavItem {
   label: string
@@ -242,6 +243,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            <IndicadorLigacao />
             <AlternarTema />
             <TooltipProvider>
               <Tooltip>

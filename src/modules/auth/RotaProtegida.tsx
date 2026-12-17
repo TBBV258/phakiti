@@ -25,6 +25,18 @@ export function RotaProtegida({ children, exigeDispositivo = true, papeis, permi
 
   if (auth.carregando) return <EcraCarregamento />
   if (!auth.sessao) return <Navigate to="/login" replace state={{ de: location.pathname }} />
+  if (auth.bloqueioOffline) {
+    return (
+      <AuthLayout titulo="Sem ligação">
+        <div className="space-y-4">
+          <Alerta tipo="info">{auth.bloqueioOffline}</Alerta>
+          <Button className="w-full" onClick={() => void auth.recarregar()}>
+            Tentar de novo
+          </Button>
+        </div>
+      </AuthLayout>
+    )
+  }
   if (!auth.perfil) return <Navigate to="/boas-vindas" replace />
 
   if (!auth.perfil.activo || auth.instituicao?.estado === 'suspensa' || auth.instituicao?.estado === 'encerrada') {

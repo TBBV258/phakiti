@@ -31,6 +31,7 @@ import SuperAdminPage from '@/modules/superadmin/SuperAdminPage'
 import CobrancaPage from '@/modules/cobranca/CobrancaPage'
 import ReclamacoesPage from '@/modules/reclamacoes/ReclamacoesPage'
 import RelatoriosPage from '@/modules/relatorios/RelatoriosPage'
+import { GestorOffline } from '@/offline/GestorOffline'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -55,6 +56,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <GestorOffline />
         {/* BASE_URL é '/' localmente e '/phakiti/' no GitHub Pages */}
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <Routes>

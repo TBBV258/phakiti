@@ -5,6 +5,9 @@ import { erroBD } from '@/lib/erros-bd'
 import { carregarFicheiro, limparFicheiro } from '@/lib/documentos'
 import type { Cliente, ClienteDocumento, ClienteReferencia, TipoDocumentoCliente } from './tipos'
 import type { DadosCliente } from './validacao'
+import { useAuth } from '@/modules/auth/contexto'
+import { semLigacao } from '@/offline/db'
+import { enfileirar } from '@/offline/fila'
 
 export const CHAVES = {
   lista: (pesquisa: string, estado: string) => ['clientes', 'lista', pesquisa, estado] as const,
@@ -60,15 +63,34 @@ export function useCliente(id: string | undefined) {
 
 export function useGuardarCliente() {
   const qc = useQueryClient()
+  const { sessao, perfil } = useAuth()
   return useMutation({
-    mutationFn: async ({ id, dados, novo }: { id: string; dados: DadosCliente; novo: boolean }) => {
+    // 'always': sem ligação a função corre na mesma e põe a operação na fila
+    networkMode: 'always',
+    mutationFn: async ({ id, dados, novo }: { id: string; dados: DadosCliente; novo: boolean }): Promise<{ id: string; offline: boolean }> => {
+      const paraFila = async () => {
+        await enfileirar({
+          id: novo ? id : `editar-${id}`,
+          tipo: novo ? 'criar_cliente' : 'editar_cliente',
+          utilizador: sessao!.user.id,
+          instituicao: perfil!.instituicao_id!,
+          resumo: `${novo ? 'Novo cliente' : 'Alteração do cliente'}: ${dados.nome}`,
+          dados: novo ? { ...dados } : { id, ...dados },
+        })
+        return { id, offline: true }
+      }
+      if (!navigator.onLine) return paraFila()
       const { data, error } = novo
         ? await supabase.from('clientes').insert({ id, ...dados }).select('id').single()
         : await supabase.from('clientes').update(dados).eq('id', id).select('id').single()
-      if (error) throw erroBD(error)
-      return data.id as string
+      if (error) {
+        if (semLigacao(error)) return paraFila()
+        throw erroBD(error)
+      }
+      return { id: data.id as string, offline: false }
     },
-    onSuccess: (id) => {
+    onSuccess: ({ id, offline }) => {
+      if (offline) return
       qc.invalidateQueries({ queryKey: ['clientes', 'lista'] })
       qc.invalidateQueries({ queryKey: CHAVES.cliente(id) })
     },

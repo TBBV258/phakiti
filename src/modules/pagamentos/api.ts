@@ -3,6 +3,10 @@ import { supabase } from '@/lib/supabase'
 import { erroBD } from '@/lib/erros-bd'
 import { carregarFicheiro, limparFicheiro } from '@/lib/documentos'
 import type { Pagamento } from './tipos'
+import { formatMZN, Decimal } from '@/lib/money'
+import { useAuth } from '@/modules/auth/contexto'
+import { semLigacao } from '@/offline/db'
+import { enfileirar } from '@/offline/fila'
 
 export const CHAVES_PAGAMENTOS = {
   lista: ['pagamentos', 'lista'] as const,
@@ -59,9 +63,16 @@ export function useEmprestimosParaPagamento() {
   })
 }
 
+/**
+ * Regista um pagamento. Devolve o id do pagamento, ou null quando não há ligação:
+ * nesse caso o pagamento e o comprovativo ficam na fila deste dispositivo e são
+ * enviados depois, com a mesma chave de idempotência (entra uma só vez).
+ */
 export function useRegistarPagamento(instituicaoId: string) {
   const qc = useQueryClient()
+  const { sessao } = useAuth()
   return useMutation({
+    networkMode: 'always',
     mutationFn: async (dados: {
       emprestimoId: string
       valor: string
@@ -69,8 +80,34 @@ export function useRegistarPagamento(instituicaoId: string) {
       referencia: string
       chaveIdempotencia: string
       ficheiro: File
-    }) => {
-      const caminho = await carregarFicheiro(instituicaoId, 'pagamentos', dados.emprestimoId, dados.ficheiro)
+      /** Ex.: número do empréstimo, para a lista de envios pendentes */
+      rotulo?: string
+    }): Promise<string | null> => {
+      const paraFila = async () => {
+        await enfileirar({
+          id: dados.chaveIdempotencia,
+          tipo: 'registar_pagamento',
+          utilizador: sessao!.user.id,
+          instituicao: instituicaoId,
+          resumo: `Pagamento de ${formatMZN(new Decimal(dados.valor))}${dados.rotulo ? ` — ${dados.rotulo}` : ''}`,
+          dados: {
+            emprestimoId: dados.emprestimoId,
+            valor: dados.valor,
+            dataPagamento: dados.dataPagamento,
+            referencia: dados.referencia,
+          },
+          ficheiro: dados.ficheiro,
+        })
+        return null
+      }
+      if (!navigator.onLine) return paraFila()
+      let caminho: string
+      try {
+        caminho = await carregarFicheiro(instituicaoId, 'pagamentos', dados.emprestimoId, dados.ficheiro)
+      } catch (e) {
+        if (semLigacao(e)) return paraFila()
+        throw e
+      }
       const { data, error } = await supabase.rpc('registar_pagamento', {
         p_emprestimo_id: dados.emprestimoId,
         p_valor: dados.valor,
@@ -81,6 +118,7 @@ export function useRegistarPagamento(instituicaoId: string) {
         p_chave_idempotencia: dados.chaveIdempotencia,
       })
       if (error) {
+        if (semLigacao(error)) return paraFila()
         // O registo foi recusado: não deixar o comprovativo órfão no Storage.
         await limparFicheiro(caminho)
         throw erroBD(error)

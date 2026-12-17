@@ -87,7 +87,15 @@ function Formulario({ cliente }: { cliente: Cliente | null }) {
   const submeter = handleSubmit(async (dados) => {
     try {
       const guardado = await guardar.mutateAsync({ id, dados, novo })
-      navigate(`/app/clientes/${guardado}`, { replace: true })
+      if (guardado.offline) {
+        // ainda não existe no servidor: volta à lista, onde o aviso de sincronização aparece
+        navigate('/app/clientes', {
+          replace: true,
+          state: { aviso: `Sem ligação: ${novo ? 'o cliente' : 'a alteração'} ficou guardad${novo ? 'o' : 'a'} neste dispositivo e é enviad${novo ? 'o' : 'a'} quando houver ligação.` },
+        })
+        return
+      }
+      navigate(`/app/clientes/${guardado.id}`, { replace: true })
     } catch {
       // a mensagem aparece via guardar.error
     }

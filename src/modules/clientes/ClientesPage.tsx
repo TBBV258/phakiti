@@ -1,5 +1,5 @@
 import { useDeferredValue, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { FileSpreadsheet, Plus, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -16,6 +16,7 @@ import { formatarTelefone } from './validacao'
 export default function ClientesPage() {
   const { tem } = useAuth()
   const navigate = useNavigate()
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso
   const [pesquisa, setPesquisa] = useState('')
   const [estado, setEstado] = useState<EstadoCliente | ''>('activo')
   const termo = useDeferredValue(pesquisa)
@@ -48,6 +49,11 @@ export default function ClientesPage() {
           </Button>
         )}
       </CabecalhoPagina>
+      {aviso && (
+        <div className="mb-4">
+          <Alerta tipo="info">{aviso}</Alerta>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-3 mb-4">
         <div className="relative flex-1 min-w-[14rem]">

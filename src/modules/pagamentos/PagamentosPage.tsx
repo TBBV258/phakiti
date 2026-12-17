@@ -36,11 +36,13 @@ export default function PagamentosPage() {
   // muda a cada registo para limpar o campo do ficheiro
   const [chaveFicheiro, setChaveFicheiro] = useState(0)
   const [erro, setErro] = useState('')
+  const [aviso, setAviso] = useState('')
   const [erroEstorno, setErroEstorno] = useState('')
   const [aGerarRecibo, setAGerarRecibo] = useState('')
 
   async function submeter() {
     setErro('')
+    setAviso('')
     if (!emprestimoId) return setErro('Seleccione o empréstimo.')
     if (!dataPagamento) return setErro('Indique a data do pagamento.')
     if (!ficheiro) return setErro('Anexe o comprovativo.')
@@ -55,14 +57,18 @@ export default function PagamentosPage() {
     try {
       const chave = chaveIdempotencia || crypto.randomUUID()
       setChaveIdempotencia(chave)
-      await registar.mutateAsync({
+      const id = await registar.mutateAsync({
         emprestimoId,
         valor: montante.toFixed(2),
         dataPagamento,
         referencia,
         chaveIdempotencia: chave,
         ficheiro,
+        rotulo: emprestimos.find((e) => e.id === emprestimoId)?.numero ?? undefined,
       })
+      if (id === null) {
+        setAviso('Sem ligação: o pagamento e o comprovativo ficaram guardados neste dispositivo e são enviados quando houver ligação. Depois confirme-o aqui.')
+      }
       setValor('')
       setReferencia('')
       setFicheiro(null)
@@ -134,6 +140,7 @@ export default function PagamentosPage() {
             <Input key={chaveFicheiro} type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={(e) => setFicheiro(e.target.files?.[0] ?? null)} />
           </div>
           {erro && <p className="text-sm text-destructive lg:col-span-4">{erro}</p>}
+          {aviso && <p className="text-sm text-warning lg:col-span-4">{aviso}</p>}
           <div className="lg:col-span-4">
             <Button onClick={() => void submeter()} disabled={registar.isPending}>
               <Upload size={16} /> {registar.isPending ? 'A guardar…' : 'Registar pagamento'}

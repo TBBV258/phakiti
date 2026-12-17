@@ -2,6 +2,8 @@ import React from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { lerClaims } from '@/lib/jwt'
+import { dbOffline, semLigacao } from '@/offline/db'
+import { horasToleranciaOffline } from '@/offline/tolerancia'
 import type { Instituicao, Licenca, Perfil } from '@/lib/tipos'
 import { AuthContext, type ContextoAuth, type EstadoAuth } from './contexto'
 
@@ -15,9 +17,66 @@ const VAZIO: EstadoAuth = {
   dispositivo: null,
   estadoDispositivo: 'nao_registado',
   erro: null,
+  offline: false,
+  validadoEm: null,
+  bloqueioOffline: null,
 }
 
-async function carregarDados(sessao: Session): Promise<Omit<EstadoAuth, 'carregando' | 'sessao'>> {
+type Dados = Omit<EstadoAuth, 'carregando' | 'sessao'>
+const { carregando: _c, sessao: _s, ...VAZIO_DADOS } = VAZIO
+void _c
+void _s
+
+/** Guarda a validação online para poder trabalhar sem ligação (tolerância offline) */
+async function guardarSessao(userId: string, d: Dados) {
+  try {
+    await dbOffline.sessao.put({
+      id: 'actual',
+      userId,
+      validadoEm: Date.now(),
+      perfil: d.perfil,
+      instituicao: d.instituicao,
+      licenca: d.licenca,
+      permissoes: [...d.permissoes],
+      dispositivo: d.dispositivo,
+      estadoDispositivo: d.estadoDispositivo,
+    })
+  } catch (e) {
+    console.warn('Sessão offline não guardada', e)
+  }
+}
+
+/** Sem ligação: usa a última validação, se for deste utilizador e estiver dentro da tolerância */
+async function sessaoOffline(userId: string): Promise<Dados> {
+  const g = await dbOffline.sessao.get('actual').catch(() => undefined)
+  if (!g || g.userId !== userId) {
+    return { ...VAZIO_DADOS, offline: true, bloqueioOffline: 'Está sem ligação e este dispositivo ainda não tem dados guardados desta conta. Ligue-se à internet para entrar.' }
+  }
+  const horas = horasToleranciaOffline(g.instituicao)
+  if (Date.now() - g.validadoEm > horas * 3_600_000) {
+    return {
+      ...VAZIO_DADOS,
+      offline: true,
+      validadoEm: g.validadoEm,
+      bloqueioOffline: `Está sem ligação há mais de ${horas} horas. Ligue-se à internet para validar a conta e a licença.`,
+    }
+  }
+  return {
+    perfil: g.perfil,
+    instituicao: g.instituicao,
+    licenca: g.licenca,
+    permissoes: new Set(g.permissoes),
+    dispositivo: g.dispositivo,
+    estadoDispositivo: g.estadoDispositivo,
+    erro: null,
+    offline: true,
+    validadoEm: g.validadoEm,
+    bloqueioOffline: null,
+  }
+}
+
+async function carregarDados(sessao: Session): Promise<Dados> {
+  if (!navigator.onLine) return sessaoOffline(sessao.user.id)
   const userId = sessao.user.id
   const sessionId = lerClaims(sessao.access_token).session_id
 
@@ -34,6 +93,7 @@ async function carregarDados(sessao: Session): Promise<Omit<EstadoAuth, 'carrega
   ])
 
   const erro = perfilRes.error?.message ?? licencaRes.error?.message ?? null
+  if (erro && semLigacao(perfilRes.error ?? licencaRes.error)) return sessaoOffline(userId)
   const perfil = (perfilRes.data as Perfil | null) ?? null
 
   let instituicao: Instituicao | null = null
@@ -51,7 +111,7 @@ async function carregarDados(sessao: Session): Promise<Omit<EstadoAuth, 'carrega
 
   const disp = (sessaoDispRes.data as { dispositivos: EstadoAuth['dispositivo'] } | null)?.dispositivos ?? null
 
-  return {
+  const dados: Dados = {
     perfil,
     instituicao,
     licenca: (licencaRes.data as Licenca | null) ?? null,
@@ -59,7 +119,34 @@ async function carregarDados(sessao: Session): Promise<Omit<EstadoAuth, 'carrega
     dispositivo: disp,
     estadoDispositivo: disp?.estado ?? 'nao_registado',
     erro,
+    offline: false,
+    validadoEm: Date.now(),
+    bloqueioOffline: null,
   }
+  if (!erro && perfil) await guardarSessao(userId, dados)
+  return dados
+}
+
+/**
+ * Sessão actual. Sem ligação, um token expirado não pode ser renovado e o Supabase
+ * devolve "sem sessão", embora a sessão continue guardada: nesse caso (só por falta
+ * de rede) usa-se a sessão guardada para trabalhar offline. Os pedidos ao servidor
+ * só voltam a funcionar quando o token for renovado com ligação.
+ */
+async function obterSessao(): Promise<Session | null> {
+  const { data, error } = await supabase.auth.getSession()
+  if (data.session) return data.session
+  if (!error || !semLigacao(error)) return null
+  try {
+    for (const chave of Object.keys(localStorage)) {
+      if (!/^sb-.+-auth-token$/.test(chave)) continue
+      const s = JSON.parse(localStorage.getItem(chave) ?? 'null') as Session | null
+      if (s?.user?.id && s.refresh_token) return s
+    }
+  } catch {
+    // armazenamento ilegível: segue sem sessão
+  }
+  return null
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -77,14 +164,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const dados = await carregarDados(sessao)
       if (pedido === pedidoActual.current) setEstado({ ...dados, sessao, carregando: false })
     } catch (e) {
-      if (pedido === pedidoActual.current) {
-        setEstado({ ...VAZIO, sessao, carregando: false, erro: e instanceof Error ? e.message : 'Erro ao carregar a conta.' })
+      if (pedido !== pedidoActual.current) return
+      if (semLigacao(e)) {
+        const dados = await sessaoOffline(sessao.user.id)
+        if (pedido === pedidoActual.current) setEstado({ ...dados, sessao, carregando: false })
+        return
       }
+      setEstado({ ...VAZIO, sessao, carregando: false, erro: e instanceof Error ? e.message : 'Erro ao carregar a conta.' })
     }
   }, [])
 
   React.useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => aplicarSessao(data.session))
+    void obterSessao().then(aplicarSessao)
 
     const { data } = supabase.auth.onAuthStateChange((evento, sessao) => {
       // Evita chamadas ao Supabase dentro do callback (recomendação da biblioteca)
@@ -98,8 +189,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [aplicarSessao])
 
   const recarregar = React.useCallback(async () => {
-    const { data } = await supabase.auth.getSession()
-    await aplicarSessao(data.session)
+    await aplicarSessao(await obterSessao())
   }, [aplicarSessao])
 
   const sair = React.useCallback(async () => {

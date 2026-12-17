@@ -58,7 +58,7 @@ export default function PagarPrestacao({
     if (!dataPagamento) return setErro('Indique a data do pagamento.')
     if (!ficheiro) return setErro('Anexe o comprovativo.')
 
-    let id: string
+    let id: string | null
     try {
       id = await registar.mutateAsync({
         emprestimoId,
@@ -70,6 +70,13 @@ export default function PagarPrestacao({
       })
     } catch (e) {
       return setErro(e instanceof Error ? e.message : 'Não foi possível registar o pagamento.')
+    }
+
+    if (id === null) {
+      // sem ligação: fica na fila; a confirmação exige servidor
+      return setAviso(
+        'Sem ligação: o pagamento e o comprovativo ficaram guardados neste dispositivo e são enviados quando houver ligação. Depois confirme-o na página Pagamentos.',
+      )
     }
 
     if (confirmarJa) {

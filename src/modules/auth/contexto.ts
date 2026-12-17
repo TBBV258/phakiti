@@ -13,6 +13,12 @@ export interface EstadoAuth {
   dispositivo: Pick<Dispositivo, 'id' | 'nome' | 'tipo' | 'estado'> | null
   estadoDispositivo: EstadoDispositivo | 'nao_registado'
   erro: string | null
+  /** Sem ligação: os dados vêm da última validação online guardada no dispositivo */
+  offline: boolean
+  /** Quando o perfil e a licença foram validados no servidor pela última vez (ms) */
+  validadoEm: number | null
+  /** Sem ligação e sem validação recente: a app pede ligação */
+  bloqueioOffline: string | null
 }
 
 export interface ContextoAuth extends EstadoAuth {
