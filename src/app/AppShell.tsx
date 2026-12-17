@@ -14,6 +14,8 @@ import {
   Bell,
   UsersRound,
   ArrowLeft,
+  KeyRound,
+  LifeBuoy,
 } from 'lucide-react'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
@@ -48,6 +50,8 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Reclamações', href: '/app/reclamacoes', icon: MessageSquareWarning, permissoes: ['reclamacoes.ler'] },
   { label: 'Relatórios', href: '/app/relatorios', icon: BarChart3, permissoes: ['relatorios.ler', 'relatorios.reclamacoes'] },
   { label: 'Configurações', href: '/app/configuracoes', icon: Settings, permissoes: ['configuracoes.ler'] },
+  { label: 'Licença', href: '/app/licenca', icon: KeyRound, permissoes: ['utilizadores.editar'] },
+  { label: 'Suporte', href: '/app/suporte', icon: LifeBuoy },
 ]
 
 function iniciais(nome: string | undefined) {

@@ -1,4 +1,5 @@
 import { AlertTriangle, Clock, XCircle } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { situacaoLicenca } from '@/lib/licenca'
 import { useAuth } from '@/modules/auth/contexto'
@@ -9,7 +10,7 @@ function plural(n: number) {
 
 /** Banner persistente do trial/licença (plano, secção 5.2) */
 export function TrialBanner({ compacto = false, apenasUrgente = false }: { compacto?: boolean; apenasUrgente?: boolean }) {
-  const { licenca } = useAuth()
+  const { licenca, tem } = useAuth()
   const s = situacaoLicenca(licenca)
 
   if (s.tipo === 'activa' || s.tipo === 'sem_licenca') return null
@@ -59,7 +60,12 @@ export function TrialBanner({ compacto = false, apenasUrgente = false }: { compa
     <div className={cn('flex items-start gap-3 border-b px-4 md:px-6 py-2.5 text-sm', estilo)} role="status">
       <Icone size={16} className="mt-0.5 shrink-0" />
       <p>
-        <span className="font-medium">{titulo}.</span> <span className="opacity-90">{texto}</span>
+        <span className="font-medium">{titulo}.</span> <span className="opacity-90">{texto}</span>{' '}
+        {tem('utilizadores.editar') && s.tipo !== 'suspensa' ? (
+          <Link to="/app/licenca" className="font-semibold underline underline-offset-2">Pagar a licença</Link>
+        ) : (
+          <Link to="/app/suporte" className="font-semibold underline underline-offset-2">Falar com o suporte</Link>
+        )}
       </p>
     </div>
   )

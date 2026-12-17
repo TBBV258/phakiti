@@ -2,7 +2,7 @@
 // totais de utilização, estado e licenças. Os dados vêm de funções no servidor
 // que só respondem ao papel super_admin.
 import { useMemo, useState } from 'react'
-import { Building2, ChevronDown, ChevronUp, LogOut, RefreshCw, Search, ShieldCheck } from 'lucide-react'
+import { BarChart3, Building2, ChevronDown, ChevronUp, LifeBuoy, LogOut, Receipt, RefreshCw, Search, ShieldCheck, Smartphone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -23,6 +23,7 @@ import {
   type InstituicaoSA,
   type LicencaSA,
 } from './api'
+import { AvisosLicenca, DispositivosInstituicao, MetricasGlobais, PagamentosLicencaSA, TicketsSA } from './Paineis'
 
 const NOMES_ESTADO: Record<EstadoInstituicao, string> = { activa: 'Activa', suspensa: 'Suspensa', encerrada: 'Encerrada' }
 const CORES_ESTADO: Record<EstadoInstituicao, string> = {
@@ -101,6 +102,7 @@ function Licencas({ instituicao }: { instituicao: InstituicaoSA }) {
           </div>
         </div>
       ))}
+      <AvisosLicenca instituicaoId={instituicao.id} licencas={licencas} />
     </div>
   )
 }
@@ -152,12 +154,13 @@ function AlterarEstado({
   )
 }
 
-export default function SuperAdminPage() {
-  const { perfil, sair } = useAuth()
+type Painel = 'licencas' | 'dispositivos' | EstadoInstituicao
+
+function ListaInstituicoes() {
   const { data: instituicoes = [], isLoading, error, refetch, isFetching } = useInstituicoesSA()
   const [pesquisa, setPesquisa] = useState('')
   const [filtro, setFiltro] = useState<EstadoInstituicao | ''>('')
-  const [aberta, setAberta] = useState<{ id: string; painel: 'licencas' | EstadoInstituicao } | null>(null)
+  const [aberta, setAberta] = useState<{ id: string; painel: Painel } | null>(null)
 
   const totais = useMemo(
     () =>
@@ -179,29 +182,11 @@ export default function SuperAdminPage() {
     return (!filtro || i.estado === filtro) && (!t || i.nome.toLowerCase().includes(t) || (i.nuit ?? '').includes(t))
   })
 
-  const alternar = (id: string, painel: 'licencas' | EstadoInstituicao) =>
+  const alternar = (id: string, painel: Painel) =>
     setAberta((a) => (a?.id === id && a.painel === painel ? null : { id, painel }))
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-8">
-        <div className="flex items-center gap-3">
-          <SimboloPhakiti fundo />
-          <div>
-            <p className="font-display text-lg font-semibold leading-tight">Phakiti · Super Admin</p>
-            <p className="text-xs text-muted-foreground">Gestão das instituições</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-sm text-muted-foreground sm:inline">{perfil?.nome}</span>
-          <AlternarTema />
-          <Button variant="outline" size="sm" onClick={() => void sair()}>
-            <LogOut size={15} /> Sair
-          </Button>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+    <div className="space-y-6">
         <section className="grid grid-cols-2 gap-3 md:grid-cols-5">
           {[
             ['Instituições', numero(instituicoes.length)],
@@ -272,6 +257,9 @@ export default function SuperAdminPage() {
                 <Button size="sm" variant="outline" onClick={() => alternar(i.id, 'licencas')}>
                   <ShieldCheck size={15} /> Licenças {aberta?.id === i.id && aberta.painel === 'licencas' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </Button>
+                <Button size="sm" variant="outline" onClick={() => alternar(i.id, 'dispositivos')}>
+                  <Smartphone size={15} /> Dispositivos {aberta?.id === i.id && aberta.painel === 'dispositivos' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                </Button>
                 {i.estado === 'activa' ? (
                   <>
                     <Button size="sm" variant="outline" onClick={() => alternar(i.id, 'suspensa')}>Suspender</Button>
@@ -282,7 +270,8 @@ export default function SuperAdminPage() {
                 )}
               </div>
               {aberta?.id === i.id && aberta.painel === 'licencas' && <Licencas instituicao={i} />}
-              {aberta?.id === i.id && aberta.painel !== 'licencas' && (
+              {aberta?.id === i.id && aberta.painel === 'dispositivos' && <DispositivosInstituicao instituicaoId={i.id} />}
+              {aberta?.id === i.id && aberta.painel !== 'licencas' && aberta.painel !== 'dispositivos' && (
                 <AlterarEstado instituicao={i} estado={aberta.painel} aoFechar={() => setAberta(null)} />
               )}
             </Card>
@@ -293,6 +282,52 @@ export default function SuperAdminPage() {
             </Card>
           )}
         </div>
+    </div>
+  )
+}
+
+const SEPARADORES = [
+  { id: 'metricas', nome: 'Métricas', icone: BarChart3 },
+  { id: 'instituicoes', nome: 'Instituições', icone: Building2 },
+  { id: 'pagamentos', nome: 'Pagamentos de licença', icone: Receipt },
+  { id: 'tickets', nome: 'Suporte', icone: LifeBuoy },
+] as const
+
+export default function SuperAdminPage() {
+  const { perfil, sair } = useAuth()
+  const [separador, setSeparador] = useState<(typeof SEPARADORES)[number]['id']>('metricas')
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="flex h-16 items-center justify-between gap-3 border-b border-border bg-card px-4 md:px-8">
+        <div className="flex items-center gap-3">
+          <SimboloPhakiti fundo />
+          <div>
+            <p className="font-display text-lg font-semibold leading-tight">Phakiti · Super Admin</p>
+            <p className="text-xs text-muted-foreground">Instituições, licenças, pagamentos e suporte</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-sm text-muted-foreground sm:inline">{perfil?.nome}</span>
+          <AlternarTema />
+          <Button variant="outline" size="sm" onClick={() => void sair()}>
+            <LogOut size={15} /> Sair
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-8">
+        <nav className="flex flex-wrap gap-2 border-b border-border pb-3">
+          {SEPARADORES.map((t) => (
+            <Button key={t.id} size="sm" variant={separador === t.id ? 'default' : 'ghost'} onClick={() => setSeparador(t.id)}>
+              <t.icone size={15} /> {t.nome}
+            </Button>
+          ))}
+        </nav>
+        {separador === 'metricas' && <MetricasGlobais />}
+        {separador === 'instituicoes' && <ListaInstituicoes />}
+        {separador === 'pagamentos' && <PagamentosLicencaSA />}
+        {separador === 'tickets' && <TicketsSA />}
       </main>
     </div>
   )

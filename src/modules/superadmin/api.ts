@@ -106,3 +106,136 @@ export function useActualizarLicenca(instituicaoId: string) {
     },
   })
 }
+
+// ---------------------------------------------------------------------------
+// Fase 8: métricas, pagamentos de licença, dispositivos e avisos
+// ---------------------------------------------------------------------------
+
+export interface MetricasSA {
+  instituicoes: { total: number; activas: number; suspensas: number; encerradas: number; novas_30d: number }
+  utilizadores: { total: number; activos: number; com_acesso_7d: number; com_acesso_30d: number }
+  licencas: { trial: number; activas: number; expiradas: number; suspensas: number; trial_a_terminar_7d: number; activas_a_terminar_30d: number }
+  receita: { mes_actual: string | number; ultimos_12m: string | number; pendente_valor: string | number; pendentes: number; por_mes: { mes: string; valor: string | number }[] }
+  tickets: { abertos: number; aguarda_cliente: number; urgentes: number }
+  dispositivos: { activos: number; pendentes: number }
+  carteira: { emprestimos_activos: number; capital_desembolsado_activo: string | number; clientes: number }
+}
+
+export function useMetricasSA() {
+  return useQuery({
+    queryKey: ['superadmin', 'metricas'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('sa_metricas')
+      if (error) throw erroBD(error)
+      return data as MetricasSA
+    },
+  })
+}
+
+export interface PagamentoLicencaSA {
+  id: string
+  instituicao_id: string
+  instituicao_nome: string
+  utilizadores: string[]
+  meses: number
+  valor: string | number
+  metodo: 'mpesa' | 'emola' | 'mkesh' | 'transferencia' | 'deposito' | 'outro'
+  referencia: string | null
+  data_pagamento: string
+  comprovativo_path: string
+  nome_ficheiro: string | null
+  observacoes: string | null
+  estado: 'pendente' | 'aprovado' | 'rejeitado'
+  motivo_rejeicao: string | null
+  decidido_em: string | null
+  criado_em: string
+}
+
+export function usePagamentosLicencaSA() {
+  return useQuery({
+    queryKey: ['superadmin', 'pagamentos'],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('sa_pagamentos_licenca', { p_estado: null })
+      if (error) throw erroBD(error)
+      return (data ?? []) as PagamentoLicencaSA[]
+    },
+  })
+}
+
+export function useDecidirPagamentoLicenca() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: { id: string; aprovar: boolean; motivo?: string }) => {
+      const { error } = await supabase.rpc('sa_decidir_pagamento_licenca', {
+        p_id: p.id,
+        p_aprovar: p.aprovar,
+        p_motivo: p.motivo?.trim() || null,
+      })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['superadmin'] }),
+  })
+}
+
+export interface DispositivoSA {
+  id: string
+  user_id: string
+  tipo: 'pc' | 'telemovel' | 'tablet'
+  nome: string | null
+  estado: 'activo' | 'pendente' | 'revogado'
+  registado_em: string
+  ultimo_acesso: string | null
+  perfil: { nome: string } | null
+}
+
+export function useDispositivosSA(instituicaoId: string | null) {
+  return useQuery({
+    queryKey: ['superadmin', 'dispositivos', instituicaoId],
+    enabled: !!instituicaoId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('dispositivos')
+        .select('id, user_id, tipo, nome, estado, registado_em, ultimo_acesso, perfil:perfis!dispositivos_user_id_fkey(nome)')
+        .eq('instituicao_id', instituicaoId!)
+        .order('registado_em', { ascending: false })
+      if (error) throw erroBD(error)
+      return (data ?? []) as unknown as DispositivoSA[]
+    },
+  })
+}
+
+export function useLibertarDispositivo() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (p: { id: string; motivo: string }) => {
+      const { error } = await supabase.rpc('sa_libertar_dispositivo', { p_dispositivo_id: p.id, p_motivo: p.motivo })
+      if (error) throw erroBD(error)
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['superadmin'] }),
+  })
+}
+
+export interface AvisoLicencaSA {
+  id: string
+  licenca_id: string
+  dias_restantes: number
+  canal: 'app' | 'email' | 'sms'
+  enviado_em: string
+}
+
+export function useAvisosLicencaSA(instituicaoId: string | null) {
+  return useQuery({
+    queryKey: ['superadmin', 'avisos', instituicaoId],
+    enabled: !!instituicaoId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('avisos_licenca')
+        .select('id, licenca_id, dias_restantes, canal, enviado_em')
+        .eq('instituicao_id', instituicaoId!)
+        .order('enviado_em', { ascending: false })
+        .limit(200)
+      if (error) throw erroBD(error)
+      return (data ?? []) as AvisoLicencaSA[]
+    },
+  })
+}

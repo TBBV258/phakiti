@@ -31,6 +31,8 @@ import SuperAdminPage from '@/modules/superadmin/SuperAdminPage'
 import CobrancaPage from '@/modules/cobranca/CobrancaPage'
 import ReclamacoesPage from '@/modules/reclamacoes/ReclamacoesPage'
 import RelatoriosPage from '@/modules/relatorios/RelatoriosPage'
+import LicencaPage from '@/modules/licenca/LicencaPage'
+import SuportePage from '@/modules/suporte/SuportePage'
 import { GestorOffline } from '@/offline/GestorOffline'
 
 const queryClient = new QueryClient({
@@ -98,6 +100,8 @@ export default function App() {
               <Route path="cobranca" element={<RotaProtegida permissao="cobrancas.ler"><CobrancaPage /></RotaProtegida>} />
               <Route path="reclamacoes" element={<RotaProtegida permissao="reclamacoes.ler"><ReclamacoesPage /></RotaProtegida>} />
               <Route path="relatorios" element={<RelatoriosPage />} />
+              <Route path="licenca" element={<RotaProtegida permissao="utilizadores.editar"><LicencaPage /></RotaProtegida>} />
+              <Route path="suporte" element={<SuportePage />} />
               <Route
                 path="configuracoes"
                 element={
