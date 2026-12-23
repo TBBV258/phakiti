@@ -103,6 +103,15 @@ A aplicação estará acessível em http://localhost:5173:
 * /app — Portal da Instituição de Microcrédito (SaaS)
 * /superadmin — Portal Central de Administração da Plataforma
 
+### Testes
+```bash
+npm test                 # cálculo e fila offline (Vitest)
+npx playwright test      # navegador: páginas públicas, CSP e PDF
+```
+
+Testes da base de dados, publicação, domínio e cópias de segurança: ver
+[implementação/PRODUCAO.md](implementação/PRODUCAO.md). Segurança: [implementação/SEGURANCA.md](implementação/SEGURANCA.md).
+
 ---
 
 ## ✍️ Autor

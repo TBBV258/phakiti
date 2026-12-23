@@ -6,6 +6,15 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      Política de segurança de conteúdo (o GitHub Pages não deixa definir cabeçalhos).
+      Só carrega código do próprio site e só fala com o Supabase.
+      Os hashes sha256 são os do pequeno script do tema abaixo, com quebras de linha LF (build no
+      GitHub) e CRLF (build no Windows). Se alterar o script, actualize os dois
+      (o teste e2e/publico.spec.ts falha se a política bloquear alguma coisa).
+    -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pR+bKOkrQx9yf/45BiDkcjr8qqWuLbTELEmUEJjZeHg=' 'sha256-2zc/pqTXQQqNr7J7byxaMpnPIcvhQM3lgQkaBD7ebSk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; worker-src 'self' blob:; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>Phakiti — Plataforma SaaS de Microcrédito para Moçambique</title>
     <meta name="description" content="Plataforma SaaS completa para operadores de microcrédito registados no Banco de Moçambique. Gestão de clientes, empréstimos, pagamentos, garantias e relatórios. Conforme com Aviso 8 e 9/GBM/2020." />
     <meta name="theme-color" content="#006066" />

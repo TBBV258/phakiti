@@ -6,20 +6,12 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Decimal, formatMZN, parseMZN } from '@/lib/money'
-import { calcularAmortizacao, type Periodicidade } from '@/lib/amortizacao'
+import { calcularAmortizacao, inicioDoPlano, type Periodicidade } from '@/lib/amortizacao'
 import { useClientes } from '@/modules/clientes/api'
 import { useCriarEmprestimo, useProdutos } from './api'
 import { gerarFinc as gerarFincPdf } from './documentos-pdf'
 import { useAuth } from '@/modules/auth/contexto'
 import type { ProdutoCredito } from './tipos'
-
-const DIAS_PERIODO: Record<Periodicidade, number> = { semanal: 7, quinzenal: 14, mensal: 30, unico: 0 }
-
-function inicioDoPlano(primeiroVencimento: string, p: Periodicidade): Date {
-  const d = new Date(`${primeiroVencimento}T00:00:00`)
-  d.setDate(d.getDate() - DIAS_PERIODO[p])
-  return d
-}
 
 export default function SimuladorPage() {
   const navigate = useNavigate()

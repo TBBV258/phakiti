@@ -7,7 +7,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('a1000000-0000-0000-0000-000000000001', 'admin.credito@teste.mz'),
@@ -88,6 +88,12 @@ select throws_ok(
     values ('e2000000-0000-0000-0000-000000000001', 1, current_date, 1, 0, 1, 0)$$,
   'P0001', null,
   'Prestações só nascem no desembolso');
+select throws_like(
+  $$insert into public.aprovacoes (instituicao_id, emprestimo_id, estado, decisao_por, decisao_em, valor_avaliado)
+    values ('a2000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001', 'aprovado',
+            auth.uid(), now(), 10000)$$,
+  'As aprovações são registadas apenas pela decisão do pedido',
+  'Aprovações só se gravam pela função decidir_aprovacao (sem registos forjados)');
 
 -- 5. Aprovação fica auditada
 select lives_ok(

@@ -25,3 +25,8 @@ supabase/functions/.env
 *.njsproj
 *.sln
 *.sw?
+
+# Testes de ponta a ponta
+/test-results/
+/playwright-report/
+/e2e/.estado.json

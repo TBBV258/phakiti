@@ -35,10 +35,18 @@ jobs:
       # Testes unitários (cálculo de amortização e fila offline): não publica se falharem
       - name: Testes
         run: npm test
+      # Testes no navegador (páginas públicas, CSP, PDF), em computador e telemóvel
+      - name: Testes no navegador
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test
+      # Domínio próprio: definir a variável PHAKITI_DOMINIO (ex.: app.exemplo.co.mz) em
+      # Settings → Secrets and variables → Actions → Variables, e o mesmo domínio em Settings → Pages
+      # (com publicação por Actions o ficheiro CNAME é ignorado). Sem ela, publica em /<repositório>/.
       - name: Build
         run: npm run build
         env:
-          PHAKITI_BASE: /${{ github.event.repository.name }}/
+          PHAKITI_BASE: ${{ vars.PHAKITI_DOMINIO && '/' || format('/{0}/', github.event.repository.name) }}
       # SPA: o GitHub Pages serve 404.html para rotas como /phakiti/login
       - run: cp dist/index.html dist/404.html
       - uses: actions/upload-pages-artifact@v3

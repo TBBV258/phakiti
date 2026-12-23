@@ -34,6 +34,17 @@ function diasPorPeriodicidade(p: Periodicidade): number {
   }
 }
 
+/**
+ * Data de início do plano a partir do 1.º vencimento (AAAA-MM-DD): um período antes.
+ * A base de dados (simular_emprestimo e o desembolso) recebe o 1.º vencimento; este cálculo
+ * recebe o início, por isso os dois planos só coincidem com esta conversão.
+ */
+export function inicioDoPlano(primeiroVencimento: string, p: Periodicidade): Date {
+  const d = new Date(`${primeiroVencimento}T00:00:00`)
+  d.setDate(d.getDate() - diasPorPeriodicidade(p))
+  return d
+}
+
 /** Períodos por ano de cada periodicidade ('unico' conta como um mês). */
 const PERIODOS_POR_ANO: Record<Periodicidade, number> = { semanal: 52, quinzenal: 26, mensal: 12, unico: 12 }
 

@@ -1,0 +1,112 @@
+# Cópia de segurança diária da base de dados, cifrada, com teste de restauro.
+#
+# Precisa de dois segredos no repositório (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL    — ligação "Session pooler" do Supabase (Connect → Session pooler),
+#                        com a palavra-passe da base de dados. Os runners do GitHub não têm IPv6,
+#                        por isso NÃO serve a ligação directa db.<projecto>.supabase.co.
+#   BACKUP_PASSPHRASE  — frase longa para cifrar a cópia. Guarde-a fora do GitHub:
+#                        sem ela a cópia não se abre.
+# Sem os segredos o trabalho termina com um aviso e não faz nada.
+#
+# O repositório é público: os artefactos podem ser descarregados por qualquer conta GitHub,
+# por isso a cópia só sai daqui cifrada (AES-256). Nunca remover a cifra.
+name: Cópia de segurança da base de dados
+
+on:
+  schedule:
+    - cron: '0 23 * * *' # 01:00 em Maputo, antes das tarefas nocturnas da base de dados
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: copia-seguranca
+  cancel-in-progress: false
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      LC_ALL: C # ordenação igual para sort e join
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Verificar segredos
+        id: segredos
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::Faltam os segredos SUPABASE_DB_URL e/ou BACKUP_PASSPHRASE: cópia não feita."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.segredos.outputs.ok == 'true'
+
+      - uses: supabase/setup-cli@v1
+        if: steps.segredos.outputs.ok == 'true'
+        with:
+          version: latest
+
+      - name: Exportar papéis, estrutura e dados
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          mkdir -p copia
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f copia/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f copia/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f copia/data.sql --use-copy --data-only
+          ls -l copia
+
+      - name: Contar linhas na produção
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -f .github/copia/contagens.sql | sort > contagens-producao.txt
+          wc -l contagens-producao.txt
+
+      # Teste de restauro: uma base Supabase local vazia (sem migrações), restaurada como
+      # num projecto novo (guia oficial de restauro do Supabase), e comparação das contagens.
+      - name: Restaurar numa base temporária
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          mv supabase/migrations /tmp/migracoes && mkdir supabase/migrations
+          rm -f supabase/seed.sql
+          # o hook do JWT usa uma função que só existe depois do restauro
+          sed -i '/\[auth.hook.custom_access_token\]/,/^\[/ s/enabled = true/enabled = false/' supabase/config.toml
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,mailpit,realtime,supavisor
+          LOCAL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql "$LOCAL" --single-transaction -v ON_ERROR_STOP=1 \
+            -f copia/roles.sql \
+            -f copia/schema.sql \
+            -c 'SET session_replication_role = replica' \
+            -f copia/data.sql
+          psql "$LOCAL" -At -v ON_ERROR_STOP=1 -f .github/copia/contagens.sql | sort > contagens-restauro.txt
+
+      - name: Comparar produção e restauro
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          # a produção pode ter recebido registos entre a exportação e a contagem:
+          # falha só se faltarem tabelas ou se o restauro tiver menos linhas do que a exportação tinha
+          join -a1 -e FALTA -o 0,1.2,2.2 -t '|' contagens-producao.txt contagens-restauro.txt > comparacao.txt
+          cat comparacao.txt
+          if grep -q 'FALTA' comparacao.txt; then echo "::error::Há tabelas que não foram restauradas."; exit 1; fi
+          awk -F'|' '$3 + 0 < $2 * 0.99 { print "::error::" $1 ": produção " $2 ", restauro " $3; erro = 1 } END { exit erro }' comparacao.txt
+
+      - name: Cifrar a cópia
+        if: steps.segredos.outputs.ok == 'true'
+        run: |
+          NOME="phakiti-$(date -u +%Y%m%d-%H%M).tar.gz.gpg"
+          tar czf - copia | gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" -o "$NOME"
+          rm -rf copia
+          echo "NOME=$NOME" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.segredos.outputs.ok == 'true'
+        with:
+          name: ${{ env.NOME }}
+          path: ${{ env.NOME }}
+          retention-days: 30
+          if-no-files-found: error
