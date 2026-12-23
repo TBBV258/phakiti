@@ -32,6 +32,9 @@ jobs:
             echo "::error::.env.production contém uma chave secreta. Remova-a e troque-a no Supabase."; exit 1
           fi
       - run: npm ci
+      # Testes unitários (cálculo de amortização e fila offline): não publica se falharem
+      - name: Testes
+        run: npm test
       - name: Build
         run: npm run build
         env:
