@@ -138,6 +138,8 @@ values
    'declaracao_bairro',
    'a2000000-0000-0000-0000-000000000001/clientes/c2000000-0000-0000-0000-000000000001/bairro.pdf',
    'bairro.pdf', 'application/pdf', 100);
+-- o desembolso exige os documentos obrigatórios verificados
+update public.cliente_documentos set verificado_em = now() where verificado_em is null;
 
 -- 8. Desembolso gera prestações
 select lives_ok(

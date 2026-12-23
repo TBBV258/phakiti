@@ -2,7 +2,6 @@
 import { cn } from '@/lib/utils'
 
 export const URL_SIMBOLO = `${import.meta.env.BASE_URL}logo-simbolo.png`
-export const URL_LOGO = `${import.meta.env.BASE_URL}logo.png`
 
 /**
  * Símbolo da marca. Em fundos escuros usar `fundo` para o colocar num quadrado branco,

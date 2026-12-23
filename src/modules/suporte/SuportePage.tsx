@@ -21,8 +21,7 @@ import {
   type Ticket,
 } from './api'
 import { ConversaTicket } from './Conversa'
-
-const data = (iso: string) => new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
+import { formatarData as data } from '@/lib/formatos'
 
 function NovoTicket({ aoFechar }: { aoFechar: () => void }) {
   const abrir = useAbrirTicket()

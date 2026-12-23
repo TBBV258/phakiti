@@ -35,12 +35,7 @@ import {
   type PapelMembroGrupo,
   type TipoDocumentoGrupo,
 } from './tipos'
-
-function data(d: string | null) {
-  if (!d) return '—'
-  const [a, m, dia] = d.split('-')
-  return `${dia}/${m}/${a}`
-}
+import { formatarData as data } from '@/lib/formatos'
 
 /** Trâmites para activar o grupo (o servidor valida o mesmo) */
 function Tramites({

@@ -39,12 +39,7 @@ import {
 import { esquemaReferencia, formatarTelefone, type FormReferencia } from './validacao'
 import { NOMES_PAPEL_MEMBRO } from '@/modules/grupos/tipos'
 import { HistoricoCredito, PontuacaoRisco } from './Pontuacao'
-
-function data(d: string | null) {
-  if (!d) return '—'
-  const [a, m, dia] = d.split('-')
-  return `${dia}/${m}/${a}`
-}
+import { formatarData as data } from '@/lib/formatos'
 
 function DadosCliente({ c }: { c: Cliente }) {
   const linhas: [string, React.ReactNode][] = [
@@ -123,7 +118,7 @@ function DocumentosEmFalta({ clienteId }: { clienteId: string }) {
         <Skeleton className="h-6 w-1/2" />
       ) : !data?.length ? (
         <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
-          <CheckCircle2 size={16} /> Todos os documentos obrigatórios estão carregados e válidos.
+          <CheckCircle2 size={16} /> Todos os documentos obrigatórios estão carregados, válidos e verificados.
         </p>
       ) : (
         <ul className="space-y-1">
@@ -131,7 +126,9 @@ function DocumentosEmFalta({ clienteId }: { clienteId: string }) {
             <li key={d.tipo} className="flex items-start gap-2 text-sm text-amber-800 dark:text-amber-300">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <span>
-                <strong>{NOMES_DOCUMENTO_CLIENTE[d.tipo]}</strong> em falta ou expirado — {d.motivo.toLowerCase()}.
+                <strong>{NOMES_DOCUMENTO_CLIENTE[d.tipo]}</strong>
+                {d.motivo.startsWith('Carregado') ? ': ' : ' em falta ou expirado — '}
+                {d.motivo.toLowerCase()}.
               </span>
             </li>
           ))}

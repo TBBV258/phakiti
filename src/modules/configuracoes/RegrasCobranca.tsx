@@ -11,8 +11,7 @@ import { useAuth } from '@/modules/auth/contexto'
 import { Alerta } from '@/modules/auth/componentes'
 import { useGuardarConfiguracaoCobranca } from '@/modules/cobranca/api'
 import { TAXA_MORA_MAXIMA, lerConfiguracaoCobranca, type ConfiguracaoCobranca } from '@/modules/cobranca/tipos'
-
-const percentagem = (fraccao: number) => new Decimal(fraccao).mul(100).toDecimalPlaces(4).toString().replace('.', ',')
+import { fraccaoParaCampoPercentagem as percentagem } from '@/lib/formatos'
 
 function Campo({ id, rotulo, ajuda, children }: { id: string; rotulo: string; ajuda?: string; children: React.ReactNode }) {
   return (

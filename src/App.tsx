@@ -1,39 +1,43 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import LandingPage from '@/pages/landing/LandingPage'
 import { AppShell } from '@/app/AppShell'
-import DashboardPage from '@/modules/dashboard/DashboardPage'
 import { AuthProvider } from '@/modules/auth/AuthProvider'
 import { RotaProtegida } from '@/modules/auth/RotaProtegida'
-import LoginPage from '@/modules/auth/LoginPage'
-import RegistarPage from '@/modules/auth/RegistarPage'
-import RecuperarPage from '@/modules/auth/RecuperarPage'
-import NovaPalavraPassePage from '@/modules/auth/NovaPalavraPassePage'
-import RegistarDispositivoPage from '@/modules/dispositivos/RegistarDispositivoPage'
-import BoasVindasPage from '@/modules/onboarding/BoasVindasPage'
-import TermosPage from '@/pages/legal/TermosPage'
-import PrivacidadePage from '@/pages/legal/PrivacidadePage'
-import ContaPage from '@/modules/conta/ContaPage'
-import ConfiguracoesPage from '@/modules/configuracoes/ConfiguracoesPage'
-import ClientesPage from '@/modules/clientes/ClientesPage'
-import ClienteFormPage from '@/modules/clientes/ClienteFormPage'
-import ClienteDetalhePage from '@/modules/clientes/ClienteDetalhePage'
-import ImportarClientesPage from '@/modules/clientes/ImportarClientesPage'
-import GruposPage from '@/modules/grupos/GruposPage'
-import GrupoFormPage from '@/modules/grupos/GrupoFormPage'
-import GrupoDetalhePage from '@/modules/grupos/GrupoDetalhePage'
-import EmprestimosPage from '@/modules/emprestimos/EmprestimosPage'
-import SimuladorPage from '@/modules/emprestimos/SimuladorPage'
-import EmprestimoDetalhePage from '@/modules/emprestimos/EmprestimoDetalhePage'
-import ProdutosPage from '@/modules/emprestimos/ProdutosPage'
-import PagamentosPage from '@/modules/pagamentos/PagamentosPage'
-import SuperAdminPage from '@/modules/superadmin/SuperAdminPage'
-import CobrancaPage from '@/modules/cobranca/CobrancaPage'
-import ReclamacoesPage from '@/modules/reclamacoes/ReclamacoesPage'
-import RelatoriosPage from '@/modules/relatorios/RelatoriosPage'
-import LicencaPage from '@/modules/licenca/LicencaPage'
-import SuportePage from '@/modules/suporte/SuportePage'
 import { GestorOffline } from '@/offline/GestorOffline'
+import { EcraCarregamento } from '@/modules/auth/componentes'
+
+// Cada página é carregada só quando é aberta (o service worker guarda todas para uso offline)
+const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
+const DashboardPage = lazy(() => import('@/modules/dashboard/DashboardPage'))
+const LoginPage = lazy(() => import('@/modules/auth/LoginPage'))
+const RegistarPage = lazy(() => import('@/modules/auth/RegistarPage'))
+const RecuperarPage = lazy(() => import('@/modules/auth/RecuperarPage'))
+const NovaPalavraPassePage = lazy(() => import('@/modules/auth/NovaPalavraPassePage'))
+const RegistarDispositivoPage = lazy(() => import('@/modules/dispositivos/RegistarDispositivoPage'))
+const BoasVindasPage = lazy(() => import('@/modules/onboarding/BoasVindasPage'))
+const TermosPage = lazy(() => import('@/pages/legal/TermosPage'))
+const PrivacidadePage = lazy(() => import('@/pages/legal/PrivacidadePage'))
+const ContaPage = lazy(() => import('@/modules/conta/ContaPage'))
+const ConfiguracoesPage = lazy(() => import('@/modules/configuracoes/ConfiguracoesPage'))
+const ClientesPage = lazy(() => import('@/modules/clientes/ClientesPage'))
+const ClienteFormPage = lazy(() => import('@/modules/clientes/ClienteFormPage'))
+const ClienteDetalhePage = lazy(() => import('@/modules/clientes/ClienteDetalhePage'))
+const ImportarClientesPage = lazy(() => import('@/modules/clientes/ImportarClientesPage'))
+const GruposPage = lazy(() => import('@/modules/grupos/GruposPage'))
+const GrupoFormPage = lazy(() => import('@/modules/grupos/GrupoFormPage'))
+const GrupoDetalhePage = lazy(() => import('@/modules/grupos/GrupoDetalhePage'))
+const EmprestimosPage = lazy(() => import('@/modules/emprestimos/EmprestimosPage'))
+const SimuladorPage = lazy(() => import('@/modules/emprestimos/SimuladorPage'))
+const EmprestimoDetalhePage = lazy(() => import('@/modules/emprestimos/EmprestimoDetalhePage'))
+const ProdutosPage = lazy(() => import('@/modules/emprestimos/ProdutosPage'))
+const PagamentosPage = lazy(() => import('@/modules/pagamentos/PagamentosPage'))
+const SuperAdminPage = lazy(() => import('@/modules/superadmin/SuperAdminPage'))
+const CobrancaPage = lazy(() => import('@/modules/cobranca/CobrancaPage'))
+const ReclamacoesPage = lazy(() => import('@/modules/reclamacoes/ReclamacoesPage'))
+const RelatoriosPage = lazy(() => import('@/modules/relatorios/RelatoriosPage'))
+const LicencaPage = lazy(() => import('@/modules/licenca/LicencaPage'))
+const SuportePage = lazy(() => import('@/modules/suporte/SuportePage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,7 +52,9 @@ function AreaApp() {
   return (
     <RotaProtegida>
       <AppShell>
-        <Outlet />
+        <Suspense fallback={<p className="p-6 text-sm text-muted-foreground">A carregar…</p>}>
+          <Outlet />
+        </Suspense>
       </AppShell>
     </RotaProtegida>
   )
@@ -61,6 +67,7 @@ export default function App() {
         <GestorOffline />
         {/* BASE_URL é '/' localmente e '/phakiti/' no GitHub Pages */}
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <Suspense fallback={<EcraCarregamento />}>
           <Routes>
             {/* Página pública */}
             <Route path="/" element={<LandingPage />} />
@@ -125,6 +132,7 @@ export default function App() {
             {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>

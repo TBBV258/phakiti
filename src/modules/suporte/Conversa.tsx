@@ -5,9 +5,7 @@ import { Send } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useMensagensTicket, useResponderTicket, type Ticket } from './api'
-
-const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+import { formatarDataHoraCurta as dataHora } from '@/lib/formatos'
 
 export function ConversaTicket({ ticket, ladoSuporte = false }: { ticket: Ticket; ladoSuporte?: boolean }) {
   const { data: mensagens = [], isLoading, error } = useMensagensTicket(ticket.id)

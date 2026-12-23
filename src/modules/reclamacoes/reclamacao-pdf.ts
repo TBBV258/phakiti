@@ -2,13 +2,11 @@
 import { DocumentoPdf, VIAS_FISCAIS, dataPdf } from '@/lib/pdf'
 import type { Instituicao } from '@/lib/tipos'
 import { NOMES_CANAL, NOMES_CATEGORIA, PRAZO_RESPOSTA_DIAS, PRORROGACAO_DIAS, type Reclamacao } from './tipos'
+import { formatarDataHoraCurta as dataHora } from '@/lib/formatos'
 
 // TODO(confirmar): texto legal do comprovativo e da resposta (Aviso 9/GBM/2020) e
 // contactos do Banco de Moçambique para o reclamante que não aceitar a resposta.
 const NOTA = 'TODO(confirmar) texto legal do livro de reclamações (Aviso n.º 9/GBM/2020).'
-
-const dataHora = (iso: string) =>
-  new Date(iso).toLocaleString('pt-MZ', { dateStyle: 'short', timeStyle: 'short' })
 
 function dadosReclamante(doc: DocumentoPdf, r: Reclamacao) {
   doc.seccao('Reclamante')

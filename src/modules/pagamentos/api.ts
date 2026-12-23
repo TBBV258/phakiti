@@ -68,21 +68,47 @@ export function useEmprestimosParaPagamento() {
  * nesse caso o pagamento e o comprovativo ficam na fila deste dispositivo e são
  * enviados depois, com a mesma chave de idempotência (entra uma só vez).
  */
+/** O servidor encontrou um pagamento igual (mesmo empréstimo, valor e data). */
+export class ErroPossivelDuplicado extends Error {}
+
+type DadosPagamento = {
+  emprestimoId: string
+  valor: string
+  dataPagamento: string
+  referencia: string
+  chaveIdempotencia: string
+  ficheiro: File
+  /** Ex.: número do empréstimo, para a lista de envios pendentes */
+  rotulo?: string
+  /** O utilizador confirmou que não é um duplicado */
+  confirmarDuplicado?: boolean
+}
+
+/**
+ * Regista o pagamento; se o servidor avisar de um possível duplicado, pergunta ao
+ * utilizador e, se ele confirmar, regista de novo com a confirmação.
+ */
+export async function registarComConfirmacao(
+  registar: (d: DadosPagamento) => Promise<string | null>,
+  dados: DadosPagamento,
+): Promise<string | null> {
+  try {
+    return await registar(dados)
+  } catch (e) {
+    if (!(e instanceof ErroPossivelDuplicado)) throw e
+    if (!window.confirm(`${e.message}\n\nSe for outro pagamento (por exemplo, duas prestações pagas no mesmo dia), confirme para o registar.`)) {
+      throw new Error('Pagamento não registado: possível duplicado.', { cause: e })
+    }
+    return registar({ ...dados, confirmarDuplicado: true })
+  }
+}
+
 export function useRegistarPagamento(instituicaoId: string) {
   const qc = useQueryClient()
   const { sessao } = useAuth()
   return useMutation({
     networkMode: 'always',
-    mutationFn: async (dados: {
-      emprestimoId: string
-      valor: string
-      dataPagamento: string
-      referencia: string
-      chaveIdempotencia: string
-      ficheiro: File
-      /** Ex.: número do empréstimo, para a lista de envios pendentes */
-      rotulo?: string
-    }): Promise<string | null> => {
+    mutationFn: async (dados: DadosPagamento): Promise<string | null> => {
       const paraFila = async () => {
         await enfileirar({
           id: dados.chaveIdempotencia,
@@ -95,6 +121,7 @@ export function useRegistarPagamento(instituicaoId: string) {
             valor: dados.valor,
             dataPagamento: dados.dataPagamento,
             referencia: dados.referencia,
+            confirmarDuplicado: dados.confirmarDuplicado ?? false,
           },
           ficheiro: dados.ficheiro,
         })
@@ -116,11 +143,13 @@ export function useRegistarPagamento(instituicaoId: string) {
         p_nome_ficheiro: dados.ficheiro.name,
         p_referencia_externa: dados.referencia.trim() || null,
         p_chave_idempotencia: dados.chaveIdempotencia,
+        p_confirmar_duplicado: dados.confirmarDuplicado ?? false,
       })
       if (error) {
         if (semLigacao(error)) return paraFila()
         // O registo foi recusado: não deixar o comprovativo órfão no Storage.
         await limparFicheiro(caminho)
+        if (error.code === 'PH001') throw new ErroPossivelDuplicado(error.message)
         throw erroBD(error)
       }
       const { data: pagamento, error: erroConsulta } = await supabase

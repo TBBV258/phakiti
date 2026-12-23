@@ -1,7 +1,7 @@
 /** Documentos de crédito em PDF, sobre o modelo comum de src/lib/pdf.ts */
 import { DocumentoPdf, dataPdf, type LinhaTabela } from '@/lib/pdf'
 import { Decimal, formatMZN } from '@/lib/money'
-import type { PlanoAmortizacao } from '@/lib/amortizacao'
+import { taxaPorPeriodo, type PlanoAmortizacao } from '@/lib/amortizacao'
 import type { Instituicao } from '@/lib/tipos'
 import { NOMES_ESTADO_EMPRESTIMO, NOMES_METODO, type Emprestimo, type PeriodicidadePrestacao, type Prestacao } from './tipos'
 import { NOMES_ESTADO_PRESTACAO, resumoGanho, type SituacaoPrestacao } from './situacao'
@@ -50,6 +50,9 @@ export async function gerarFinc(dados: {
       ['Periodicidade', NOMES_PERIODICIDADE[dados.periodicidade]],
       ['Método de amortização', NOMES_METODO[dados.metodo]],
       ['Taxa de juro mensal', `${dados.taxaMensal.mul(100).toFixed(2).replace('.', ',')}%`],
+      ...(dados.periodicidade === 'semanal' || dados.periodicidade === 'quinzenal'
+        ? [['Taxa de juro por prestação', `${taxaPorPeriodo(dados.taxaMensal, dados.periodicidade).mul(100).toFixed(4).replace('.', ',')}%`] as [string, string]]
+        : []),
       ['TAN', `${dados.plano.tan.mul(100).toFixed(2).replace('.', ',')}%`],
       ['TAEG (aproximada)', `${dados.plano.taeg.toFixed(2).replace('.', ',')}%`],
       ['Total de juros', formatMZN(dados.plano.totalJuros)],

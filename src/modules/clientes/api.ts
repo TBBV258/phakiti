@@ -204,7 +204,11 @@ export function useVerificarDocumentoCliente(clienteId: string) {
       if (error) throw erroBD(error)
       if (!data?.length) throw new Error('Sem permissão para verificar este documento.')
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: CHAVES.documentos(clienteId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: CHAVES.documentos(clienteId) })
+      // um documento por verificar conta como em falta para o desembolso
+      qc.invalidateQueries({ queryKey: CHAVES.emFalta(clienteId) })
+    },
   })
 }
 

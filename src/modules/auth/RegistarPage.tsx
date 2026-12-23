@@ -20,7 +20,7 @@ const esquema = z
     email: z.string().trim().email('Email inválido.'),
     palavraPasse: z.string().min(8, 'Mínimo de 8 caracteres.'),
     confirmar: z.string(),
-    aceito: z.literal(true, { errorMap: () => ({ message: 'Tem de aceitar os termos para continuar.' }) }),
+    aceito: z.literal(true, { error: 'Tem de aceitar os termos para continuar.' }),
   })
   .refine((v) => v.palavraPasse === v.confirmar, { path: ['confirmar'], message: 'As palavras-passe não coincidem.' })
 

@@ -8,7 +8,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useAuth } from '@/modules/auth/contexto'
-import { useConfirmarPagamento, useRegistarPagamento } from '@/modules/pagamentos/api'
+import { registarComConfirmacao, useConfirmarPagamento, useRegistarPagamento } from '@/modules/pagamentos/api'
 import { ACCEPT_INPUT } from '@/lib/documentos'
 import { Decimal, formatMZN, parseMZN } from '@/lib/money'
 import { hojeIso } from './situacao'
@@ -60,7 +60,7 @@ export default function PagarPrestacao({
 
     let id: string | null
     try {
-      id = await registar.mutateAsync({
+      id = await registarComConfirmacao(registar.mutateAsync, {
         emprestimoId,
         valor: montante.toFixed(2),
         dataPagamento,

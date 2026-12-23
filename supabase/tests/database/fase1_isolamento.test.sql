@@ -42,7 +42,8 @@ select is(
   (select count(*) from public.licencas where instituicao_id = 'a0000000-0000-0000-0000-00000000000a'),
   2::bigint, 'Cada utilizador da instituição A tem licença trial');
 select ok(
-  (select bool_and(trial_fim between now() + interval '44 days' and now() + interval '46 days') from public.licencas),
+  (select bool_and(trial_fim between now() + interval '44 days' and now() + interval '46 days') from public.licencas
+   where instituicao_id in ('a0000000-0000-0000-0000-00000000000a', 'b0000000-0000-0000-0000-00000000000b')),
   'Trial de 45 dias');
 
 -- -----------------------------------------------------------------------------

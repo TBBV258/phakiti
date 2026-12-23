@@ -34,10 +34,10 @@ import {
   type CategoriaReclamacao,
   type Reclamacao,
 } from './tipos'
+import { formatarDataHoraCurta as dataHora } from '@/lib/formatos'
 
 const dataCurta = (iso: string | null) =>
   iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString('pt-MZ') : '—'
-const dataHora = (iso: string) => new Date(iso).toLocaleString('pt-MZ', { dateStyle: 'short', timeStyle: 'short' })
 
 const mesCorrente = () => new Date().toISOString().slice(0, 7)
 

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { lerClaims } from '@/lib/jwt'
 import { dbOffline, semLigacao } from '@/offline/db'
 import { horasToleranciaOffline } from '@/offline/tolerancia'
+import { licencaPermiteOperacoes } from '@/lib/licenca'
 import type { Instituicao, Licenca, Perfil } from '@/lib/tipos'
 import { AuthContext, type ContextoAuth, type EstadoAuth } from './contexto'
 
@@ -197,10 +198,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setEstado({ ...VAZIO, carregando: false })
   }, [])
 
-  const valor = React.useMemo<ContextoAuth>(
-    () => ({ ...estado, tem: (p: string) => estado.permissoes.has(p), recarregar, sair }),
-    [estado, recarregar, sair],
-  )
+  const valor = React.useMemo<ContextoAuth>(() => {
+    // Com a licença expirada/suspensa ou a instituição suspensa, a app fica só de
+    // leitura: as permissões de escrita deixam de contar (o servidor recusa na mesma).
+    // A gestão de utilizadores/licença continua disponível para se poder renovar.
+    const podeOperar = licencaPermiteOperacoes(estado.licenca) && (estado.instituicao?.estado ?? 'activa') === 'activa'
+    const tem = (p: string) =>
+      estado.permissoes.has(p) && (podeOperar || p.endsWith('.ler') || p.startsWith('relatorios.') || p.startsWith('utilizadores.'))
+    return { ...estado, podeOperar, tem, recarregar, sair }
+  }, [estado, recarregar, sair])
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }

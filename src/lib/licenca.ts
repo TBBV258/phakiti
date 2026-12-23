@@ -1,7 +1,6 @@
 import type { Licenca } from '@/lib/tipos'
 
 const FUSO = 'Africa/Maputo'
-export const DIAS_AVISO = [30, 15, 5, 3, 1] as const
 
 /** Data (AAAA-MM-DD) no fuso de Maputo, em milissegundos UTC à meia-noite */
 function diaMaputo(d: Date): number {

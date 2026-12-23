@@ -29,7 +29,7 @@ export function semMigracao(erro: { code?: string } | null | undefined) {
 
 export class MigracaoEmFalta extends Error {
   constructor() {
-    super('O módulo de cobrança precisa da migração 20261216100000_fase5_cobranca.sql aplicada no Supabase.')
+    super('O módulo de cobrança precisa da migração 20261216154713_fase5_cobranca_parte1.sql aplicada no Supabase.')
   }
 }
 

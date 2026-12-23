@@ -23,11 +23,6 @@ export function parseMZN(valor: string): Decimal {
   return new Decimal(limpo)
 }
 
-/** Soma um array de Decimal */
-export function somarDecimais(valores: Decimal[]): Decimal {
-  return valores.reduce((acc, v) => acc.plus(v), new Decimal(0))
-}
-
 /** Arredonda para 2 casas decimais */
 export function arredondar(valor: Decimal | number | string): Decimal {
   return new Decimal(valor).toDecimalPlaces(2)

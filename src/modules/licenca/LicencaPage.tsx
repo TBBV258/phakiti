@@ -26,10 +26,7 @@ import {
   type LicencaUtilizador,
   type MetodoPagamentoLicenca,
 } from './api'
-
-const data = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-const hojeISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Maputo' })
+import { formatarData as data, hojeMaputo as hojeISO } from '@/lib/formatos'
 
 function descricaoLicenca(l: LicencaUtilizador): string {
   const s = situacaoLicenca(l as unknown as Licenca)

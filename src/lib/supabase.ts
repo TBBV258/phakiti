@@ -18,5 +18,3 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: true,
   },
 })
-
-export type SupabaseClient = typeof supabase

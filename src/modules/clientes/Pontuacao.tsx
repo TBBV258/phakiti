@@ -51,7 +51,7 @@ export function PontuacaoRisco({ clienteId, compacto = false }: { clienteId: str
         <CardHeader>
           <CardTitle className="text-base">Pontuação de risco</CardTitle>
           <CardDescription>
-            Disponível depois de aplicar a migração 20261217090000_situacao_imediata_pontuacao.sql no Supabase.
+            Disponível depois de aplicar a migração 20261217102616_situacao_imediata_pontuacao.sql no Supabase.
           </CardDescription>
         </CardHeader>
       </Card>

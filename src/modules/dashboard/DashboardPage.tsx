@@ -27,6 +27,7 @@ import { Alerta } from '@/modules/auth/componentes'
 import { CORES_BARRA_RISCO, DESCRICAO_CLASSE_RISCO, NOMES_CLASSE_RISCO, type ClasseRisco } from '@/modules/cobranca/tipos'
 import { CORES_ESTADO_CLIENTE, NOMES_ESTADO_CLIENTE, type Cliente } from '@/modules/clientes/tipos'
 import { formatarTelefone } from '@/modules/clientes/validacao'
+import { formatarData as data, formatarNumero as numero } from '@/lib/formatos'
 
 type ClienteRecente = Pick<Cliente, 'id' | 'nome' | 'bi_numero' | 'telefone' | 'estado' | 'criado_em'>
 
@@ -182,9 +183,6 @@ function GraficoClasses({ dados }: { dados: ResumoCarteira['porClasse'] }) {
     </article>
   )
 }
-
-const numero = (n: number) => n.toLocaleString('pt-MZ')
-const data = (iso: string) => new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
 function Indicador({
   titulo,

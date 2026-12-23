@@ -32,10 +32,7 @@ import {
   type LicencaSA,
   type PagamentoLicencaSA,
 } from './api'
-
-const data = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-const numero = (n: number) => Number(n).toLocaleString('pt-MZ')
+import { formatarData as data, formatarNumero as numero } from '@/lib/formatos'
 
 function Kpi({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: string }) {
   return (

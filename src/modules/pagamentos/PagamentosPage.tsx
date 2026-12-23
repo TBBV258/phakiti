@@ -15,6 +15,7 @@ import {
   useEmprestimosParaPagamento,
   useEstornarPagamento,
   usePagamentos,
+  registarComConfirmacao,
   useRegistarPagamento,
 } from './api'
 
@@ -57,7 +58,7 @@ export default function PagamentosPage() {
     try {
       const chave = chaveIdempotencia || crypto.randomUUID()
       setChaveIdempotencia(chave)
-      const id = await registar.mutateAsync({
+      const id = await registarComConfirmacao(registar.mutateAsync, {
         emprestimoId,
         valor: montante.toFixed(2),
         dataPagamento,

@@ -24,6 +24,7 @@ import {
   type LicencaSA,
 } from './api'
 import { AvisosLicenca, DispositivosInstituicao, MetricasGlobais, PagamentosLicencaSA, TicketsSA } from './Paineis'
+import { formatarData as data, formatarNumero as numero } from '@/lib/formatos'
 
 const NOMES_ESTADO: Record<EstadoInstituicao, string> = { activa: 'Activa', suspensa: 'Suspensa', encerrada: 'Encerrada' }
 const CORES_ESTADO: Record<EstadoInstituicao, string> = {
@@ -32,10 +33,6 @@ const CORES_ESTADO: Record<EstadoInstituicao, string> = {
   encerrada: 'bg-destructive/15 text-destructive',
 }
 const NOMES_LICENCA: Record<EstadoLicenca, string> = { trial: 'Teste gratuito', activa: 'Activa', expirada: 'Expirada', suspensa: 'Suspensa' }
-
-const data = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString('pt-MZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-const numero = (n: number) => Number(n).toLocaleString('pt-MZ')
 
 /** Soma dias a partir da data maior entre hoje e a data indicada (prolongar sem perder dias). */
 function prolongar(desde: string | null, dias: number): string {

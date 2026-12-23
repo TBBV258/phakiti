@@ -34,6 +34,19 @@ function diasPorPeriodicidade(p: Periodicidade): number {
   }
 }
 
+/** Períodos por ano de cada periodicidade ('unico' conta como um mês). */
+const PERIODOS_POR_ANO: Record<Periodicidade, number> = { semanal: 52, quinzenal: 26, mensal: 12, unico: 12 }
+
+/**
+ * Taxa de juro de um período a partir da taxa mensal do produto:
+ * taxa mensal × 12 ÷ períodos por ano (semanal ÷ 52, quinzenal ÷ 26).
+ * Arredondada a 10 casas, igual à função SQL simular_emprestimo.
+ * TODO(confirmar): conversão proporcional (e não composta) da taxa mensal para semanas/quinzenas.
+ */
+export function taxaPorPeriodo(taxaMensal: Decimal, periodicidade: Periodicidade): Decimal {
+  return taxaMensal.mul(12).div(PERIODOS_POR_ANO[periodicidade]).toDecimalPlaces(10)
+}
+
 function adicionarDias(data: Date, dias: number): Date {
   const d = new Date(data)
   d.setDate(d.getDate() + dias)
@@ -50,7 +63,8 @@ export function calcularFlat(
   dataInicio: Date,
   periodicidade: Periodicidade
 ): PlanoAmortizacao {
-  const jurosTotal = capital.mul(taxaMensal).mul(nrPrestacoes)
+  // arredondado antes de repartir, como na função SQL
+  const jurosTotal = arredondar(capital.mul(taxaPorPeriodo(taxaMensal, periodicidade)).mul(nrPrestacoes))
   const capitalPrestacao = arredondar(capital.div(nrPrestacoes))
   const jurosPrestacao = arredondar(jurosTotal.div(nrPrestacoes))
   const diasPeriodo = diasPorPeriodicidade(periodicidade)
@@ -81,7 +95,7 @@ export function calcularFlat(
   const totalCapital = prestacoes.reduce((a, p) => a.plus(p.capital), new Decimal(0))
   const totalJuros = prestacoes.reduce((a, p) => a.plus(p.juros), new Decimal(0))
   const tan = taxaMensal.mul(12)
-  const taeg = calcularTAEG(capital, prestacoes)
+  const taeg = calcularTAEG(capital, prestacoes, periodicidade)
 
   return { prestacoes, totalCapital, totalJuros, totalPagar: totalCapital.plus(totalJuros), tan, taeg }
 }
@@ -104,7 +118,7 @@ export function calcularSaldoDevedor(
   for (let i = 1; i <= nrPrestacoes; i++) {
     const dataVenc = adicionarDias(dataInicio, diasPeriodo * i)
     const isUltima = i === nrPrestacoes
-    const jur = arredondar(saldo.mul(taxaMensal))
+    const jur = arredondar(saldo.mul(taxaPorPeriodo(taxaMensal, periodicidade)))
     const cap = isUltima ? saldo : capitalPrestacao
 
     prestacoes.push({
@@ -120,7 +134,7 @@ export function calcularSaldoDevedor(
   const totalCapital = prestacoes.reduce((a, p) => a.plus(p.capital), new Decimal(0))
   const totalJuros = prestacoes.reduce((a, p) => a.plus(p.juros), new Decimal(0))
   const tan = taxaMensal.mul(12)
-  const taeg = calcularTAEG(capital, prestacoes)
+  const taeg = calcularTAEG(capital, prestacoes, periodicidade)
 
   return { prestacoes, totalCapital, totalJuros, totalPagar: totalCapital.plus(totalJuros), tan, taeg }
 }
@@ -140,7 +154,7 @@ export function calcularPrice(
     return calcularFlat(capital, taxaMensal, nrPrestacoes, dataInicio, periodicidade)
   }
   // Fórmula Price: R = PV * i / (1 - (1+i)^-n)
-  const i = taxaMensal
+  const i = taxaPorPeriodo(taxaMensal, periodicidade)
   const potencia = i.plus(1).pow(-nrPrestacoes)
   const prestacaoValor = arredondar(
     capital.mul(i).div(new Decimal(1).minus(potencia))
@@ -169,7 +183,7 @@ export function calcularPrice(
   const totalCapital = prestacoes.reduce((a, p) => a.plus(p.capital), new Decimal(0))
   const totalJuros = prestacoes.reduce((a, p) => a.plus(p.juros), new Decimal(0))
   const tan = taxaMensal.mul(12)
-  const taeg = calcularTAEG(capital, prestacoes)
+  const taeg = calcularTAEG(capital, prestacoes, periodicidade)
 
   return { prestacoes, totalCapital, totalJuros, totalPagar: totalCapital.plus(totalJuros), tan, taeg }
 }
@@ -177,13 +191,14 @@ export function calcularPrice(
 /**
  * Calcula a TAEG usando o método Newton-Raphson (aproximação)
  */
-function calcularTAEG(capital: Decimal, prestacoes: Prestacao[]): Decimal {
+function calcularTAEG(capital: Decimal, prestacoes: Prestacao[], periodicidade: Periodicidade): Decimal {
   // Simplificação: TIR mensal × 12 × 100 para uma primeira aproximação
   // Uma implementação exacta requer iteração numérica completa
   if (prestacoes.length === 0) return new Decimal(0)
   const totalPagar = prestacoes.reduce((a, p) => a.plus(p.total), new Decimal(0))
   const juroTotal = totalPagar.minus(capital)
-  const duracaoMeses = prestacoes.length
+  // duração real em meses (13 prestações semanais ≈ 3 meses, não 13)
+  const duracaoMeses = new Decimal(prestacoes.length).mul(12).div(PERIODOS_POR_ANO[periodicidade])
   const taegAprox = juroTotal.div(capital).div(duracaoMeses).mul(12).mul(100)
   return arredondar(taegAprox)
 }

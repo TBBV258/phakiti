@@ -49,6 +49,8 @@ values
    'a4400000-0000-0000-0000-000000000001', 'declaracao_bairro',
    'a4100000-0000-0000-0000-000000000001/clientes/a4400000-0000-0000-0000-000000000001/bairro.pdf',
    'bairro.pdf', 'application/pdf', 100);
+-- o desembolso exige os documentos obrigatórios verificados
+update public.cliente_documentos set verificado_em = now() where verificado_em is null;
 
 insert into public.emprestimos
   (id, cliente_id, produto_id, valor_principal, taxa_mensal, metodo_amortizacao,

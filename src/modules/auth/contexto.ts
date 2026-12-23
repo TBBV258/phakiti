@@ -22,6 +22,9 @@ export interface EstadoAuth {
 }
 
 export interface ContextoAuth extends EstadoAuth {
+  /** Licença e instituição permitem novas operações (senão a app fica só de leitura) */
+  podeOperar: boolean
+  /** Permissão do perfil; as de escrita só contam se podeOperar */
   tem: (permissao: string) => boolean
   recarregar: () => Promise<void>
   sair: () => Promise<void>

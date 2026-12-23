@@ -118,7 +118,7 @@ async function executar(op: OperacaoPendente): Promise<'ok' | 'rede' | string> {
     }
 
     // registar_pagamento
-    const d = op.dados as { emprestimoId: string; valor: string; dataPagamento: string; referencia: string }
+    const d = op.dados as { emprestimoId: string; valor: string; dataPagamento: string; referencia: string; confirmarDuplicado?: boolean }
     let caminho = op.caminhoCarregado
     if (!caminho) {
       if (!op.ficheiro) return 'O comprovativo perdeu-se neste dispositivo. Descarte e registe de novo.'
@@ -137,6 +137,7 @@ async function executar(op: OperacaoPendente): Promise<'ok' | 'rede' | string> {
       p_nome_ficheiro: op.nomeFicheiro ?? 'comprovativo',
       p_referencia_externa: d.referencia?.trim() || null,
       p_chave_idempotencia: op.id,
+      p_confirmar_duplicado: d.confirmarDuplicado ?? false,
     })
     if (error) return semLigacao(error) ? 'rede' : erroBD(error).message
     // pagamento já existia com outro comprovativo: remover a cópia carregada agora

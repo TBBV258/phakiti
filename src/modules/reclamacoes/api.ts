@@ -17,7 +17,7 @@ export const CHAVES_RECLAMACOES = {
 
 export class ReclamacoesSemMigracao extends Error {
   constructor() {
-    super('O livro de reclamações precisa da migração 20261217100000_fase6_reclamacoes.sql aplicada no Supabase.')
+    super('O livro de reclamações precisa da migração 20261217103110_fase6_reclamacoes.sql aplicada no Supabase.')
   }
 }
 const semMigracao = (e: { code?: string }) => ['PGRST202', 'PGRST205', '42P01', '42883'].includes(e.code ?? '')
@@ -112,13 +112,6 @@ export async function lerRelatorioMensal(ano: number, mes: number): Promise<Rela
   const { data, error } = await supabase.rpc('relatorio_reclamacoes_mensal', { p_ano: ano, p_mes: mes })
   if (error) throw semMigracao(error) ? new ReclamacoesSemMigracao() : erroBD(error)
   return data as RelatorioMensalReclamacoes
-}
-
-export function useRelatorioMensal(ano: number, mes: number) {
-  return useQuery({
-    queryKey: CHAVES_RECLAMACOES.mensal(ano, mes),
-    queryFn: () => lerRelatorioMensal(ano, mes),
-  })
 }
 
 /** Procura de cliente para ligar a reclamação (opcional) */

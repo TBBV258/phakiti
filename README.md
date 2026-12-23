@@ -18,7 +18,7 @@ phakiti/
 │   └── PHAKITI_Plano_Implementacao.md # Plano mestre de arquitectura e implementação (10 fases)
 └── src/
     ├── app/                         # AppShell e layout do Portal da Instituição
-    ├── pages/                       # Landing page e páginas públicas / Super Admin
+    ├── pages/                       # Landing page e páginas públicas (landing e termos)
     ├── modules/                     # Módulos de negócio da Instituição (/app/*)
     ├── components/ui/               # Biblioteca de componentes shadcn/ui
     └── lib/                         # Clientes Supabase, money.ts (decimal.js) e amortização
@@ -46,17 +46,18 @@ O protótipo [saas/saas.html](file:///P:/saas/saas.html) é a base de interface 
 
 ## 👑 2. Portal Global Super Admin — superadmin/superadmin.html
 
-O protótipo [superadmin/superadmin.html](file:///P:/superadmin/superadmin.html) é a base de interface para os gestores da plataforma Phakiti (Fase 8 do plano). No React, é servido sob o layout src/pages/superadmin/SuperAdminShell.tsx com rotas protegidas em /superadmin/* restritas à role super_admin:
+O protótipo [superadmin/superadmin.html](superadmin/superadmin.html) serviu de base à interface (Fase 8 do plano). No React, tudo está numa só página, /superadmin ([src/modules/superadmin/SuperAdminPage.tsx](src/modules/superadmin/SuperAdminPage.tsx)), restrita ao papel super_admin e organizada em separadores:
 
-| Secção em superadmin.html | Rota React | Componente React | Descrição Funcional |
-|---|---|---|---|
-| #pg-visao | /superadmin | src/pages/superadmin/VisaoGeralPage.tsx | Receita consolidada de licenças, total de instituições aderentes, métricas de crescimento e tickets pendentes. |
-| #pg-clientes | /superadmin/instituicoes | src/pages/superadmin/InstituicoesPage.tsx | Onboarding e gestão de tenants (Cooperativas, IMFs, Associações), estado de aprovação e bloqueio de acesso. |
-| #pg-licencas | /superadmin/licencas | src/pages/superadmin/LicencasPage.tsx | Gestão de licenças adquiridas, controlo de período de trial (45 dias com alertas aos 30, 15, 5, 3 e 1 dias). |
-| #pg-usuarios | /superadmin/usuarios | src/pages/superadmin/UsuariosPage.tsx | Gestão transversal de todos os utilizadores do sistema, auditoria de logins e libertação de vagas de dispositivos. |
-| #pg-suporte | /superadmin/suporte | src/pages/superadmin/SuportePage.tsx | Sistema de bilhética (tickets) de apoio técnico directo às instituições clientes. |
-| #pg-financeiro | /superadmin/financeiro | src/pages/superadmin/FinanceiroPage.tsx | Histórico e validação de comprovativos de transferência para pagamento de licenças SaaS. |
-| #pg-sistema | /superadmin/sistema | src/pages/superadmin/SistemaPage.tsx | Monitorização de infraestrutura, estado da base de dados Supabase, jobs pg_cron e logs de auditoria global. |
+| Separador | Componente | O que faz |
+|---|---|---|
+| Métricas | Paineis.tsx → MetricasGlobais | Receita de licenças do mês, licenças activas e em teste, instituições, clientes e empréstimos activos, tickets abertos. |
+| Instituições | SuperAdminPage.tsx (+ DispositivosInstituicao) | Lista de instituições, suspender/reactivar (com motivo na auditoria), prolongar licenças, utilizadores e dispositivos de cada instituição, libertar a vaga de um dispositivo. |
+| Pagamentos de licença | Paineis.tsx → PagamentosLicencaSA | Ver o comprovativo e aprovar (activa ou prolonga as licenças pelos meses pagos) ou rejeitar com motivo. |
+| Suporte | Paineis.tsx → TicketsSA | Tickets de todas as instituições por prioridade; responder e mudar estado e prioridade. |
+
+Do lado da instituição, o administrador envia pagamentos em /app/licenca e qualquer utilizador abre tickets em /app/suporte.
+
+Ainda não existem: monitorização de infraestrutura (jobs pg_cron, estado da base de dados) e auditoria global numa página própria.
 
 ----
 

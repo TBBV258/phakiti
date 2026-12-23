@@ -20,15 +20,13 @@ import {
   type Renegociacao,
   type TipoRenegociacao,
 } from './tipos'
+import { formatarData as data, formatarPercentagem as percentagem } from '@/lib/formatos'
 
 const CORES_ESTADO: Record<Renegociacao['estado'], string> = {
   proposta: 'bg-dourado/20 text-foreground',
   aprovada: 'bg-primary-soft text-primary-soft-foreground',
   rejeitada: 'bg-destructive/15 text-destructive',
 }
-
-const data = (iso: string | null) => (iso ? new Date(iso.length === 10 ? `${iso}T00:00:00` : iso).toLocaleDateString('pt-MZ') : '—')
-const percentagem = (fraccao: string) => `${new Decimal(fraccao).mul(100).toFixed(2).replace('.', ',')}%`
 
 function resumoCondicoes(r: Renegociacao): string {
   const partes: string[] = []
