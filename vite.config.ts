@@ -39,6 +39,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,jpg,png,woff2}'],
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         navigateFallback: `${base}index.html`,
+        // Pré-visualizações de branches (publicadas em <base>previa/<branch>/) têm a sua própria app
+        navigateFallbackDenylist: [/\/previa\//],
       },
     }),
   ],
