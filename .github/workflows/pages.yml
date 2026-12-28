@@ -1,9 +1,11 @@
 # Publica o site no GitHub Pages a cada push para main.
+# Os branches em PREVIAS são publicados ao lado, em /<repositório>/previa/<branch>/, para os ver
+# antes de os juntar ao main. O site principal é sempre o main.
 name: Publicar site (GitHub Pages)
 
 on:
   push:
-    branches: [main]
+    branches: [main, visual-kapital]
   workflow_dispatch:
 
 permissions:
@@ -15,11 +17,17 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+env:
+  PREVIAS: visual-kapital
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: lts/*
@@ -49,6 +57,25 @@ jobs:
           PHAKITI_BASE: ${{ vars.PHAKITI_DOMINIO && '/' || format('/{0}/', github.event.repository.name) }}
       # SPA: o GitHub Pages serve 404.html para rotas como /phakiti/login
       - run: cp dist/index.html dist/404.html
+      # Pré-visualizações dos branches. O 404.html é do main, por isso copia-se o index.html da
+      # pré-visualização para as rotas principais, para que abrir ou recarregar essas páginas funcione.
+      - name: Pré-visualizações
+        env:
+          BASE: ${{ vars.PHAKITI_DOMINIO && '/' || format('/{0}/', github.event.repository.name) }}
+        run: |
+          for b in $PREVIAS; do
+            git ls-remote --exit-code --heads origin "$b" >/dev/null || { echo "Branch $b não existe"; continue; }
+            git fetch -q origin "$b"
+            git worktree add -q "../previa-$b" "origin/$b"
+            (cd "../previa-$b" && npm ci && PHAKITI_BASE="${BASE}previa/$b/" npm run build)
+            destino="dist/previa/$b"
+            mkdir -p "$destino" && cp -r "../previa-$b/dist/." "$destino/"
+            for r in login registar boas-vindas recuperar dispositivo termos privacidade superadmin app \
+                     app/conta app/clientes app/grupos app/emprestimos app/emprestimos/simulador app/pagamentos \
+                     app/cobranca app/reclamacoes app/relatorios app/configuracoes app/licenca app/suporte; do
+              mkdir -p "$destino/$r" && cp "$destino/index.html" "$destino/$r/index.html"
+            done
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
