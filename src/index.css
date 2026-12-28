@@ -2,6 +2,10 @@
 @import '@fontsource-variable/instrument-sans';
 @import '@fontsource-variable/wix-madefor-display';
 @import '@fontsource-variable/red-hat-mono';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/inter';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/ibm-plex-mono/600.css';
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -327,4 +331,156 @@ h3 {
     transform: none;
     transition: none;
   }
+}
+
+/* ---------- Visual Kapital (portal da instituição) ----------
+   Activado pelo AppShell com a classe `kapital` no <html>, para que os menus e diálogos
+   (que abrem fora da árvore do portal) também o recebam. A página inicial não é afectada. */
+html.kapital {
+  --background: #f5f6f2;
+  --foreground: #1c1f1d;
+  --card: #ffffff;
+  --card-foreground: #1c1f1d;
+  --popover: #ffffff;
+  --popover-foreground: #1c1f1d;
+
+  --primary: #1b3a2f;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e4ece7;
+  --primary-soft-foreground: #122822;
+
+  --secondary: #eceee9;
+  --secondary-foreground: #1c1f1d;
+  --muted: #eef0eb;
+  --muted-foreground: #5f6963;
+  --accent: #e4ece7;
+  --accent-foreground: #122822;
+  --destructive: #b5482a;
+  --destructive-foreground: #ffffff;
+  --border: #e1e4dd;
+  --input: #d6dbd3;
+  --ring: #3fa672;
+
+  --marca: #1b3a2f;
+  --marca-foreground: #ffffff;
+  --dourado: #d9a441;
+
+  --info: #294f41;
+  --info-foreground: #122822;
+  --success: #2e7f58;
+  --success-foreground: #1f5c3f;
+  --warning: #b4842e;
+  --warning-foreground: #6b4d12;
+
+  --chart-1: #1b3a2f;
+  --chart-2: #d9a441;
+  --chart-3: #b5482a;
+  --chart-4: #3fa672;
+  --chart-5: #294f41;
+
+  /* Barra lateral */
+  --lateral: #1b3a2f;
+  --lateral-escura: #122822;
+
+  --sombra-cartao: 0 1px 2px rgb(27 58 47 / 0.06), 0 8px 24px -12px rgb(27 58 47 / 0.18);
+}
+html.kapital.dark {
+  --background: #0e1814;
+  --foreground: #e6eee9;
+  --card: #15231d;
+  --card-foreground: #e6eee9;
+  --popover: #192a23;
+  --popover-foreground: #e6eee9;
+
+  --primary: #6fc498;
+  --primary-foreground: #0e1814;
+  --primary-soft: #1e3a2e;
+  --primary-soft-foreground: #c4ead5;
+
+  --secondary: #1f3029;
+  --secondary-foreground: #e6eee9;
+  --muted: #1a2a23;
+  --muted-foreground: #9fb3a8;
+  --accent: #1e3a2e;
+  --accent-foreground: #c4ead5;
+  --destructive: #e0866a;
+  --destructive-foreground: #2a0c04;
+  --border: #26392f;
+  --input: #2f4439;
+  --ring: #6fc498;
+
+  --marca: #c4ead5;
+  --marca-foreground: #0e1814;
+  --dourado: #f0c876;
+
+  --info: #6fc498;
+  --info-foreground: #c4ead5;
+  --success: #6fc498;
+  --success-foreground: #a7dfc0;
+  --warning: #f0c876;
+  --warning-foreground: #f5dba3;
+
+  --chart-1: #6fc498;
+  --chart-2: #f0c876;
+  --chart-3: #e0866a;
+  --chart-4: #3fa672;
+  --chart-5: #c4ead5;
+
+  --lateral: #0a120f;
+  --lateral-escura: #060b09;
+
+  --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+}
+
+/* Letras: Space Grotesk nos títulos, Inter no texto, IBM Plex Mono nos valores */
+html.kapital body {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+}
+html.kapital h1,
+html.kapital h2,
+html.kapital h3,
+html.kapital .font-display {
+  font-family: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+}
+html.kapital .font-mono {
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+/* Cartões: cantos mais redondos, borda suave e sombra (como o .kap-card) */
+html.kapital .bg-card.border.rounded-lg,
+html.kapital .cartao-kapital {
+  border-radius: 1.1rem;
+  box-shadow: var(--sombra-cartao);
+}
+html.kapital .bg-card.border.rounded-lg:not([class*='border-l-']),
+html.kapital .cartao-kapital:not([class*='border-l-']) {
+  border-color: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+
+/* Rótulos em maiúsculas pequenas */
+html.kapital .rotulo-kapital {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+  color: var(--muted-foreground);
+}
+
+/* Barra lateral verde-musgo: as cores do portal reinterpretadas sobre fundo escuro */
+html.kapital .lateral-kapital {
+  --card: var(--lateral);
+  --foreground: #ffffff;
+  --muted: rgb(255 255 255 / 0.06);
+  --muted-foreground: rgb(255 255 255 / 0.68);
+  --border: rgb(255 255 255 / 0.1);
+  --primary: #f0c876;
+  --primary-soft: rgb(255 255 255 / 0.1);
+  --primary-soft-foreground: #ffffff;
+  --marca: #ffffff;
+  --marca-foreground: #1b3a2f;
+  --destructive: #f3a58d;
+  --warning: #f0c876;
+  --success: #8fd6b0;
+  --info: #8fd6b0;
+  --dourado: #d9a441;
 }
