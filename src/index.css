@@ -194,82 +194,137 @@ h3 {
   background: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
 }
 
-/* ---------- Landing: efeitos interactivos ---------- */
+/* ---------- Página inicial ---------- */
 
-/* Foco de luz que segue o cursor */
-.landing-foco {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    520px circle at var(--mx, 50%) var(--my, 30%),
-    color-mix(in oklab, var(--primary) 16%, transparent),
-    transparent 70%
-  );
+/* Secções em verde-petróleo (percurso, fecho e cabeçalho por cima delas) */
+.petroleo {
+  --background: #d9e9e9;
+  --card: #eaf3f3;
+  --border: #b3cccd;
+  --muted-foreground: #3d5052;
+  --barra: #00757b;
+  --marca-larga: #c5dbdc;
+}
+.dark .petroleo {
+  --background: #0b2327;
+  --card: #10302f;
+  --border: #24454a;
+  --muted-foreground: #a9c0c2;
+  --barra: #1a9ba0;
+  --marca-larga: #17393e;
 }
 
-/* Brilho dentro dos cartões na posição do cursor */
-.cartao-brilho {
-  position: relative;
-  overflow: hidden;
+/* Percurso: a altura dá o comprimento do scroll que percorre o empréstimo */
+.percurso {
+  height: 620svh;
 }
-.cartao-brilho::before {
-  content: '';
+.percurso-ancora {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    260px circle at var(--cx, 50%) var(--cy, 0%),
-    color-mix(in oklab, var(--primary) 18%, transparent),
-    transparent 70%
-  );
-  opacity: 0;
-  transition: opacity 0.25s;
-  pointer-events: none;
+  top: 88.4svh;
 }
-.cartao-brilho:hover::before {
-  opacity: 1;
+.percurso-titulo {
+  font-size: clamp(2.6rem, min(8vw, 13svh), 6.5rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
 }
-.cartao-brilho > * {
+.percurso-estado[data-atraso='true'] {
+  color: var(--destructive);
+}
+.percurso-campo {
+  --cresce: 0;
+  display: flex;
+  gap: clamp(4px, 1.1vw, 14px);
+  height: calc(27svh + var(--cresce) * 15svh);
+}
+.percurso-campo > div {
+  height: 100%;
+}
+.percurso-barra {
+  --h: 1;
   position: relative;
+  height: calc(var(--h) * 100%);
+  transform: skewY(-20deg);
 }
-
-/* Texto com gradiente da marca */
-.texto-gradiente {
-  background: linear-gradient(100deg, var(--primary), var(--dourado));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-
-/* Moedas a flutuar no hero */
-@keyframes flutuar {
-  50% {
-    translate: 0 -14px;
+@media (min-width: 1024px) {
+  .percurso-campo {
+    height: calc(27svh + var(--cresce) * 21svh);
   }
 }
-.moeda {
+.percurso-capitulos {
+  min-height: 13.5rem;
+}
+.percurso-numero {
+  flex: none;
+  padding: clamp(0.75rem, 2.4vw, 1.75rem) 0 0.75rem;
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1023px) and (max-height: 760px) {
+  .percurso-campo {
+    height: calc(24svh + var(--cresce) * 6svh);
+  }
+  .percurso-capitulos {
+    min-height: 12rem;
+  }
+}
+@media (min-width: 1024px) and (max-height: 760px) {
+  .percurso-titulo {
+    font-size: clamp(2.6rem, 11svh, 5rem);
+  }
+  .percurso-campo {
+    height: calc(21svh + var(--cresce) * 27svh);
+  }
+}
+
+/* Corte inclinado no topo das secções */
+.entra-inclinada {
+  position: relative;
+}
+.entra-inclinada::before {
+  content: '';
   position: absolute;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border-radius: 999px;
-  background: radial-gradient(circle at 30% 30%, #ffe19a, var(--dourado));
-  box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
-  color: #6b4300;
-  font: 700 0.8rem var(--font-display);
-  animation: flutuar 5s ease-in-out infinite;
+  inset: auto 0 calc(100% - 1px);
+  height: 5vw;
+  background: inherit;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  pointer-events: none;
+}
+
+.landing-titulo {
+  font-size: clamp(2.1rem, 5vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.simulador-barra {
+  transform: skewY(-20deg);
+}
+.landing-marca {
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+}
+
+/* Entrada suave ao aparecer no ecrã */
+.revelar {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.revelar.visivel {
+  opacity: 1;
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-foco {
-    display: none;
-  }
-  .moeda {
-    animation: none;
-  }
-  .landing-raiz * {
-    transition: none !important;
+  .revelar {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

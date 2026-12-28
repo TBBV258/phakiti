@@ -1,151 +1,442 @@
-import React from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  BarChart3,
-  BellRing,
-  Building2,
-  FileSpreadsheet,
-  FileText,
-  LockKeyhole,
-  Menu,
-  MessageCircle,
-  ShieldCheck,
-  Smartphone,
-  TrendingUp,
-  UserPlus,
-  Users,
-  X,
-} from 'lucide-react'
+import { ArrowDown, ArrowRight, Menu, MessageCircle, Wifi, WifiOff, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SimboloPhakiti } from '@/components/marca'
 import { AlternarTema } from '@/components/tema'
+import { cn } from '@/lib/utils'
 import { Decimal, formatMZN } from '@/lib/money'
 import { calcularAmortizacao, type MetodoJuro } from '@/lib/amortizacao'
 
+// ---------------------------------------------------------------------------
+// Textos
+// ---------------------------------------------------------------------------
+
 const LINKS = [
+  ['#percurso', 'Como funciona'],
   ['#funcionalidades', 'Funcionalidades'],
   ['#simulador', 'Simulador'],
-  ['#painel', 'Painel'],
   ['#conformidade', 'Conformidade'],
 ] as const
 
 const WHATSAPP_DEMO =
   'https://wa.me/258847363979?text=' + encodeURIComponent('Olá, quero uma demonstração do Phakiti.')
 
-// ---------------------------------------------------------------------------
-// Utilitários de interacção
-// ---------------------------------------------------------------------------
-
-function semMovimento() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const HERO = {
+  titulo: ['Empreste, cobre', 'e preste contas.'],
+  texto:
+    'O Phakiti acompanha cada empréstimo do pedido à última prestação. Feito para operadores de microcrédito, cooperativas e associações em Moçambique.',
+  accao: 'Iniciar teste de 45 dias',
+  secundaria: 'Ver um empréstimo do início ao fim',
+  nota: 'Sem cartão de crédito',
 }
 
-/** Actualiza --mx/--my para o foco de luz que segue o cursor. */
-function useFocoCursor() {
-  React.useEffect(() => {
-    if (semMovimento()) return
-    const raiz = document.documentElement
-    const mover = (e: PointerEvent) => {
-      raiz.style.setProperty('--mx', `${e.clientX}px`)
-      raiz.style.setProperty('--my', `${e.clientY}px`)
+// Empréstimo fictício que o scroll percorre
+const EXEMPLO = { capital: 50000, taxaMensal: 0.05, prestacoes: 12, falha: 7, diasAtraso: 12 }
+
+const CAPITULOS = [
+  {
+    titulo: 'O cliente pede 50 000 MT.',
+    texto: 'BI, NUIT, documentos e garantias ficam no processo antes de alguém aprovar.',
+  },
+  {
+    titulo: 'O dinheiro sai e o plano fica feito.',
+    texto: 'Doze prestações iguais. O dourado são juros, o verde é capital. A ficha FINC sai em PDF.',
+  },
+  {
+    titulo: 'Cada pagamento traz o seu comprovativo.',
+    texto: 'O caixa confirma, o recibo sai numerado, em original e duplicado, e o valor por receber desce.',
+  },
+  {
+    titulo: 'A 7.ª prestação falha.',
+    texto: 'O empréstimo passa para a cobrança. Registe os contactos e as promessas, ou faça um acordo de pagamento.',
+  },
+  {
+    titulo: 'O cliente regulariza e continua.',
+    texto: 'O que entra paga primeiro a mora, depois os juros e só depois o capital.',
+  },
+  {
+    titulo: 'Empréstimo liquidado.',
+    texto: 'Fica a história completa: quem aprovou, quem recebeu e quando.',
+  },
+]
+
+const FUNCIONALIDADES = {
+  titulo: 'Seis trabalhos que saem das folhas de Excel.',
+  itens: [
+    {
+      titulo: 'Clientes e grupos solidários',
+      texto: 'Cadastro com verificação de BI, NUIT e telefone. Já tem uma lista? Importe-a do Excel.',
+      detalhe: 'Acta de constituição, termo de responsabilidade solidária',
+    },
+    {
+      titulo: 'Cálculo do crédito',
+      texto: 'Escolha o método de cada produto e veja TAN e TAEG antes de assinar.',
+      detalhe: 'Flat, saldo devedor, Price',
+    },
+    {
+      titulo: 'Pagamentos',
+      texto: 'Nenhum pagamento entra sem comprovativo, e nenhum se apaga: as correcções fazem-se por estorno.',
+      detalhe: 'Recibos numerados em PDF',
+    },
+    {
+      titulo: 'Cobrança',
+      texto: 'Quem está em atraso, há quantos dias e o que ficou combinado na última chamada.',
+      detalhe: 'Contactos, promessas, acordos, renegociações',
+    },
+    {
+      titulo: 'Relatórios',
+      texto: 'Carteira por classe de risco e por produto, mapa de atrasos e mapa de recebimentos.',
+      detalhe: 'PDF e Excel',
+    },
+    {
+      titulo: 'Utilizadores e dispositivos',
+      texto: 'Cada pessoa vê o que o seu perfil permite, e cada alteração fica com nome e hora.',
+      detalhe: 'Por utilizador: 1 PC, 2 telemóveis, 1 tablet',
+    },
+  ],
+}
+
+const OFFLINE = {
+  titulo: 'A internet cai. O balcão continua aberto.',
+  texto:
+    'Sem ligação, pode consultar o que já abriu, registar clientes e receber pagamentos com comprovativo. Fica tudo guardado no dispositivo e segue quando a rede voltar, sem duplicar.',
+  nota: 'Aprovar empréstimos, confirmar pagamentos e renegociar exigem ligação.',
+  operacoes: ['Novo cliente', 'Pagamento com comprovativo', 'Documento do cliente'],
+}
+
+// TODO(confirmar): números e redacção dos avisos com o jurídico antes do lançamento.
+const CONFORMIDADE = {
+  titulo: 'Desenhado a partir da lei moçambicana.',
+  texto:
+    'Avisos 8, 9 e 10/GBM/2020 do Banco de Moçambique, Decreto n.º 57/2004 (Regulamento das Microfinanças) e Lei n.º 20/2020.',
+  itens: [
+    {
+      titulo: 'Livro de reclamações',
+      texto: 'Electrónico, com prazos de 30+10 dias, alertas e relatório mensal para o Banco de Moçambique.',
+    },
+    {
+      titulo: 'Classificação de risco',
+      texto: 'Classes 1 a 5, com limiares configuráveis por instituição, alinhadas com o Aviso 10/GBM/2020.',
+    },
+    {
+      titulo: 'Registo no Banco de Moçambique',
+      texto: 'O primeiro acesso pede o número de registo para activar a instituição.',
+    },
+  ],
+}
+
+const FECHO = {
+  titulo: 'Comece hoje. Decida daqui a 45 dias.',
+  passos: [
+    ['Crie a conta', 'Nome da instituição, o seu nome, email e palavra-passe.'],
+    ['Complete os dados', 'NUIT, registo no Banco de Moçambique, contactos e morada.'],
+    ['Traga os clientes', 'Um a um, ou todos de uma vez a partir do Excel.'],
+  ],
+  accao: 'Criar conta gratuita',
+  secundaria: 'Pedir demonstração no WhatsApp',
+}
+
+const ANO = new Date().getFullYear()
+
+// ---------------------------------------------------------------------------
+// Percurso: o scroll percorre um empréstimo fictício
+// ---------------------------------------------------------------------------
+
+type Intervalo = readonly [number, number]
+
+const SAIDA_HERO: Intervalo = [0.03, 0.1]
+const BARRAS_ENCOLHEM: Intervalo = [0.04, 0.13]
+const BARRAS_CRESCEM: Intervalo = [0.26, 0.36]
+const PAGAMENTOS: Intervalo = [0.4, 0.56]
+const ATRASO: Intervalo = [0.59, 0.69]
+const RETOMA: Intervalo = [0.75, 0.88]
+const INICIO_CAPITULOS = [0.11, 0.25, 0.38, 0.58, 0.73, 0.9]
+const TRANSICAO = 0.02
+
+const limitar = (x: number) => Math.min(1, Math.max(0, x))
+const progresso = (p: number, [a, b]: Intervalo) => limitar((p - a) / (b - a))
+const suave = (x: number) => x * x * (3 - 2 * x)
+const desacelerar = (x: number) => 1 - (1 - x) ** 3
+
+const PLANO = calcularAmortizacao(
+  'price',
+  new Decimal(EXEMPLO.capital),
+  new Decimal(EXEMPLO.taxaMensal),
+  EXEMPLO.prestacoes,
+  new Date(2026, 0, 1),
+  'mensal'
+)
+const N = EXEMPLO.prestacoes
+const IDX_FALHA = EXEMPLO.falha - 1
+
+function porReceber(pagas: number): Decimal {
+  return PLANO.prestacoes.reduce(
+    (resto, p, i) => resto.minus(p.total.mul(limitar(pagas - i).toFixed(4))),
+    PLANO.totalPagar
+  )
+}
+
+function Percurso() {
+  const ref = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const raiz = ref.current
+    if (!raiz) return
+    const um = <T extends HTMLElement>(s: string) => raiz.querySelector<T>(s)!
+    const todos = (s: string) => [...raiz.querySelectorAll<HTMLElement>(s)]
+
+    const hero = um('[data-hero]')
+    const leitura = um('[data-leitura]')
+    const campo = um('[data-campo]')
+    const valor = um('[data-valor]')
+    const estado = um('[data-estado]')
+    const capitulos = todos('[data-capitulo]')
+    const barras = todos('[data-barra]')
+    const pagos = todos('[data-pago]')
+    const falha = um('[data-falha]')
+
+    const desenhar = (p: number) => {
+      const h = suave(progresso(p, SAIDA_HERO))
+      hero.style.opacity = String(1 - h)
+      hero.style.transform = `translate3d(0, ${-h * 48}px, 0)`
+      hero.style.visibility = h === 1 ? 'hidden' : 'visible'
+
+      const l = suave(progresso(p, [0.1, 0.14]))
+      leitura.style.opacity = String(l)
+      campo.style.setProperty('--cresce', String(l))
+
+      capitulos.forEach((c, i) => {
+        const ini = INICIO_CAPITULOS[i]
+        const seg = INICIO_CAPITULOS[i + 1]
+        const entra = desacelerar(progresso(p, [ini, ini + TRANSICAO]))
+        const sai = seg === undefined ? 0 : progresso(p, [seg - TRANSICAO, seg])
+        c.style.opacity = String(entra * (1 - sai))
+        c.style.transform = `translate3d(0, ${(1 - entra) * 20 - sai * 20}px, 0)`
+      })
+
+      const encolhe = suave(progresso(p, BARRAS_ENCOLHEM))
+      const onda = progresso(p, BARRAS_CRESCEM) * (N + 3)
+      barras.forEach((b, i) => {
+        const altura = 1 - encolhe * 0.96 + 0.96 * desacelerar(limitar((onda - i) / 4))
+        b.style.setProperty('--h', String(p < BARRAS_CRESCEM[0] ? 1 - encolhe * 0.96 : Math.min(1, altura)))
+      })
+
+      const pagas = progresso(p, PAGAMENTOS) * IDX_FALHA + progresso(p, RETOMA) * (N - IDX_FALHA)
+      pagos.forEach((b, i) => {
+        const cheio = Math.max(1 - progresso(p, [0.02, 0.1]), limitar(pagas - i))
+        b.style.clipPath = `inset(${(1 - cheio) * 100}% 0 0 0)`
+      })
+
+      const dias = Math.round(progresso(p, ATRASO) * EXEMPLO.diasAtraso)
+      const emAtraso = p >= ATRASO[0] && pagas <= IDX_FALHA
+      falha.style.opacity = emAtraso ? '1' : String(p < ATRASO[0] ? 0 : 1 - limitar(pagas - IDX_FALHA))
+
+      valor.textContent = formatMZN(p < BARRAS_CRESCEM[0] ? 0 : porReceber(pagas))
+      const texto =
+        p < BARRAS_CRESCEM[0]
+          ? 'Pedido em análise'
+          : emAtraso && dias > 0
+            ? `${dias} ${dias === 1 ? 'dia' : 'dias'} em atraso`
+            : `${Math.floor(pagas + 1e-4)} de ${N} prestações pagas`
+      if (estado.textContent !== texto) estado.textContent = texto
+      estado.dataset.atraso = String(emAtraso && dias > 0)
     }
-    window.addEventListener('pointermove', mover)
-    return () => window.removeEventListener('pointermove', mover)
+
+    const reduzido = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const alvo = () => {
+      const r = raiz.getBoundingClientRect()
+      return limitar(-r.top / Math.max(1, r.height - window.innerHeight))
+    }
+    let actual = alvo()
+    let quadro = 0
+    desenhar(actual)
+
+    const passo = () => {
+      quadro = 0
+      const a = alvo()
+      const d = a - actual
+      actual = reduzido.matches || Math.abs(d) < 4e-4 ? a : actual + d * 0.16
+      desenhar(actual)
+      if (actual !== a) pedir()
+    }
+    const pedir = () => {
+      quadro ||= requestAnimationFrame(passo)
+    }
+
+    window.addEventListener('scroll', pedir, { passive: true })
+    window.addEventListener('resize', pedir)
+    return () => {
+      cancelAnimationFrame(quadro)
+      window.removeEventListener('scroll', pedir)
+      window.removeEventListener('resize', pedir)
+    }
   }, [])
+
+  return (
+    <section ref={ref} data-petroleo className="percurso petroleo relative bg-background text-foreground">
+      <span id="percurso" className="percurso-ancora" aria-hidden />
+      <div className="sticky top-0 flex h-svh flex-col overflow-hidden pt-16">
+        <div className="relative mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6">
+          <div data-hero className="absolute inset-x-4 top-[4svh] z-10 sm:inset-x-6 lg:top-[7svh]">
+            <h1 className="percurso-titulo font-display font-bold">
+              {HERO.titulo[0]} <br />
+              {HERO.titulo[1]}
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
+              {HERO.texto}
+            </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button size="lg" asChild className="rounded-full bg-dourado text-[#2b2000] hover:bg-dourado/90">
+                <Link to="/registar">
+                  {HERO.accao}
+                  <ArrowRight size={16} className="ml-2" />
+                </Link>
+              </Button>
+              <a
+                href="#percurso"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-medium underline-offset-4 hover:underline"
+              >
+                {HERO.secundaria}
+                <ArrowDown size={16} />
+              </a>
+            </div>
+            <p className="mt-3 hidden text-sm text-muted-foreground sm:block">{HERO.nota}</p>
+          </div>
+
+          <div className="absolute inset-x-4 top-[4svh] grid gap-4 sm:inset-x-6 lg:top-[7svh] lg:grid-cols-[1.25fr_1fr] lg:gap-16">
+            <ol className="percurso-capitulos relative">
+              {CAPITULOS.map((c) => (
+                <li key={c.titulo} data-capitulo className="absolute inset-0">
+                  <h2 className="max-w-xl font-display text-3xl font-bold leading-[1.05] tracking-[-0.03em] text-balance sm:text-5xl">
+                    {c.titulo}
+                  </h2>
+                  <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground text-pretty sm:text-lg">
+                    {c.texto}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <div data-leitura aria-hidden className="lg:text-right">
+              <p className="text-sm text-muted-foreground">Por receber</p>
+              <p
+                data-valor
+                className="mt-1 whitespace-nowrap font-display text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-5xl"
+              />
+              <p data-estado className="percurso-estado mt-3 text-sm font-medium" />
+              <p className="mt-1 text-xs text-muted-foreground">Exemplo fictício: Price, 5% ao mês</p>
+            </div>
+          </div>
+        </div>
+
+        <div data-campo aria-hidden className="percurso-campo mx-auto w-full max-w-7xl px-4 sm:px-6">
+          {PLANO.prestacoes.map((p, i) => {
+            const corte = `${p.juros.div(p.total).mul(100).toFixed(2)}%`
+            const fundo = { background: `linear-gradient(to bottom, var(--dourado) ${corte}, var(--barra) ${corte})` }
+            return (
+              <div key={p.numero} className="flex min-w-0 flex-1 flex-col justify-end">
+                <div data-barra className="percurso-barra">
+                  <i className="absolute inset-0 opacity-[0.22]" style={fundo} />
+                  <i data-pago className="absolute inset-0" style={fundo} />
+                  {i === IDX_FALHA && <i data-falha className="absolute inset-0 bg-destructive" />}
+                </div>
+                <span className="percurso-numero font-mono">{p.numero}</span>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
 }
 
-/** Posição do cursor dentro do cartão, para o brilho (.cartao-brilho). */
-function brilhoNoCursor(e: React.PointerEvent<HTMLElement>) {
-  const r = e.currentTarget.getBoundingClientRect()
-  e.currentTarget.style.setProperty('--cx', `${e.clientX - r.left}px`)
-  e.currentTarget.style.setProperty('--cy', `${e.clientY - r.top}px`)
+// ---------------------------------------------------------------------------
+// Peças comuns
+// ---------------------------------------------------------------------------
+
+/** Verdadeiro enquanto o topo da janela está sobre uma secção petróleo. */
+function useSobrePetroleo() {
+  const [sobre, definir] = useState(true)
+  useEffect(() => {
+    const medir = () =>
+      definir(
+        [...document.querySelectorAll('[data-petroleo]')].some((s) => {
+          const r = s.getBoundingClientRect()
+          return r.top <= 32 && r.bottom > 32
+        })
+      )
+    medir()
+    window.addEventListener('scroll', medir, { passive: true })
+    window.addEventListener('resize', medir)
+    return () => {
+      window.removeEventListener('scroll', medir)
+      window.removeEventListener('resize', medir)
+    }
+  }, [])
+  return sobre
 }
 
-/** true quando o elemento entra no ecrã (uma só vez). */
-function useVisivel<T extends Element>(limiar = 0.35) {
-  const ref = React.useRef<T>(null)
-  const [visivel, setVisivel] = React.useState(false)
-  React.useEffect(() => {
+function Revelar({ children, className }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
     const el = ref.current
     if (!el) return
-    const io = new IntersectionObserver(
-      ([entrada]) => {
-        if (entrada.isIntersecting) {
-          setVisivel(true)
-          io.disconnect()
+    const obs = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          el.classList.add('visivel')
+          obs.disconnect()
         }
       },
-      { threshold: limiar },
+      { rootMargin: '0px 0px -8% 0px' }
     )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [limiar])
-  return [ref, visivel] as const
-}
-
-/** Contador animado de 0 até ao alvo. */
-function Contador({ alvo, decimais = 0, sufixo = '', activo }: { alvo: number; decimais?: number; sufixo?: string; activo: boolean }) {
-  const [valor, setValor] = React.useState(0)
-  const estatico = semMovimento()
-  React.useEffect(() => {
-    if (!activo || estatico) return
-    const inicio = performance.now()
-    let id = 0
-    const passo = (agora: number) => {
-      const p = Math.min(1, (agora - inicio) / 1200)
-      setValor(alvo * (1 - Math.pow(1 - p, 3)))
-      if (p < 1) id = requestAnimationFrame(passo)
-    }
-    id = requestAnimationFrame(passo)
-    return () => cancelAnimationFrame(id)
-  }, [alvo, activo, estatico])
-  const mostrado = activo && estatico ? alvo : valor
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
   return (
-    <>
-      {mostrado.toFixed(decimais).replace('.', ',')}
-      {sufixo}
-    </>
+    <div ref={ref} className={cn('revelar', className)}>
+      {children}
+    </div>
   )
 }
 
-// ---------------------------------------------------------------------------
-// Secções
-// ---------------------------------------------------------------------------
-
-function Marca() {
+function Cabecalho() {
+  const [aberto, setAberto] = useState(false)
+  const petroleo = useSobrePetroleo()
   return (
-    <a href="#topo" className="flex items-center gap-2">
-      <SimboloPhakiti fundo className="h-9 w-9" />
-      <span className="font-display text-lg font-bold tracking-wide text-marca">PHAKITI</span>
-    </a>
-  )
-}
-
-function Navegacao() {
-  const [aberto, setAberto] = React.useState(false)
-  return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Marca />
-        <div className="hidden items-center gap-7 md:flex">
-          {LINKS.map(([href, texto]) => (
-            <a key={href} href={href} className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              {texto}
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-40 bg-background text-foreground transition-colors duration-300',
+        petroleo && 'petroleo'
+      )}
+    >
+      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6" aria-label="Principal">
+        <a href="#topo" className="flex items-center gap-2">
+          <SimboloPhakiti fundo className="h-9 w-9" />
+          <span className="font-display text-lg font-bold tracking-wide text-marca">PHAKITI</span>
+        </a>
+        <div className="hidden items-center gap-7 lg:flex">
+          {LINKS.map(([href, nome]) => (
+            <a
+              key={href}
+              href={href}
+              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {nome}
             </a>
           ))}
         </div>
         <div className="flex items-center gap-2">
-          <AlternarTema />
-          <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
+          <AlternarTema className="rounded-full bg-transparent" />
+          <Button variant="ghost" size="sm" asChild className="hidden rounded-full sm:inline-flex">
             <Link to="/login">Entrar</Link>
           </Button>
-          <Button size="sm" asChild className="hidden rounded-full sm:inline-flex">
-            <Link to="/registar">Teste grátis de 45 dias</Link>
+          <Button size="sm" asChild className="hidden rounded-full px-4 sm:inline-flex">
+            <Link to="/registar">Teste grátis</Link>
           </Button>
           <button
             type="button"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border md:hidden"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border lg:hidden"
             onClick={() => setAberto((v) => !v)}
             aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={aberto}
@@ -155,20 +446,18 @@ function Navegacao() {
         </div>
       </nav>
       {aberto && (
-        <div className="border-t border-border bg-card px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-1">
-            {LINKS.map(([href, texto]) => (
-              <a key={href} href={href} onClick={() => setAberto(false)} className="rounded-md px-2 py-2 text-sm font-medium hover:bg-muted">
-                {texto}
-              </a>
-            ))}
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border pt-3 sm:hidden">
-            <Button variant="outline" asChild>
+        <div className="border-t border-border px-4 pb-5 pt-3 lg:hidden">
+          {LINKS.map(([href, nome]) => (
+            <a key={href} href={href} onClick={() => setAberto(false)} className="block py-3 font-medium">
+              {nome}
+            </a>
+          ))}
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:hidden">
+            <Button variant="outline" asChild className="rounded-full">
               <Link to="/login">Entrar</Link>
             </Button>
-            <Button asChild>
-              <Link to="/registar">Teste 45 dias</Link>
+            <Button asChild className="rounded-full">
+              <Link to="/registar">Teste grátis</Link>
             </Button>
           </div>
         </div>
@@ -177,169 +466,24 @@ function Navegacao() {
   )
 }
 
-/** Logótipo que se inclina na direcção do cursor, com moedas a flutuar. */
-function PalcoLogo() {
-  const [rot, setRot] = React.useState({ x: 0, y: 0 })
-  const mover = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (semMovimento()) return
-    const r = e.currentTarget.getBoundingClientRect()
-    setRot({ x: ((e.clientX - r.left) / r.width - 0.5) * 18, y: ((e.clientY - r.top) / r.height - 0.5) * -12 })
-  }
-  return (
-    <div
-      className="relative mx-auto grid aspect-square w-full max-w-[420px] place-items-center [perspective:900px]"
-      onPointerMove={mover}
-      onPointerLeave={() => setRot({ x: 0, y: 0 })}
-      aria-hidden
-    >
-      <div
-        className="grid h-[78%] w-[78%] place-items-center rounded-[2rem] border border-border bg-card shadow-[0_30px_80px_-30px] shadow-primary/40 transition-transform duration-150 ease-out"
-        style={{ transform: `rotateY(${rot.x}deg) rotateX(${rot.y}deg)` }}
-      >
-        <SimboloPhakiti className="h-[62%] w-[62%] drop-shadow-xl" />
-      </div>
-      <span className="moeda left-[4%] top-[14%]">MT</span>
-      <span className="moeda bottom-[12%] left-[10%] [animation-delay:-1.6s]">MT</span>
-      <span className="moeda right-[4%] top-[30%] [animation-delay:-3.2s]">MT</span>
-    </div>
-  )
-}
-
-function Hero() {
-  return (
-    <section className="relative">
-      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-12 sm:px-6 md:pb-20 md:pt-20 lg:grid-cols-[1.1fr_0.9fr]">
-        <div className="flex flex-col gap-6">
-          <span className="inline-flex items-center gap-1.5 self-start rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
-            <ShieldCheck size={14} />
-            Para operadores registados no Banco de Moçambique
-          </span>
-          <h1 className="font-display text-4xl font-bold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Todo o seu <span className="texto-gradiente">microcrédito</span> numa única plataforma.
-          </h1>
-          <p className="max-w-xl text-lg text-muted-foreground text-pretty">
-            Clientes, grupos solidários, empréstimos, pagamentos, cobranças, juros, prestações e relatórios — para
-            operadores de microcrédito, cooperativas e associações, desenhado com base nos Avisos 8, 9 e 10/GBM/2020.
-          </p>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <Button size="lg" asChild className="rounded-full shadow-lg shadow-primary/25">
-              <Link to="/registar">
-                Iniciar teste de 45 dias
-                <ArrowRight size={16} className="ml-2" />
-              </Link>
-            </Button>
-            <Button size="lg" variant="outline" asChild className="rounded-full">
-              <a href="#simulador">Experimentar o simulador</a>
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">45 dias grátis · Sem cartão de crédito · Avisos antes do fim do teste</p>
-        </div>
-        <PalcoLogo />
-      </div>
-    </section>
-  )
-}
-
-const PASSOS = [
-  { icone: UserPlus, titulo: 'Crie a conta', texto: 'Nome da instituição, o seu nome, email e palavra-passe. Sem cartão de crédito.' },
-  {
-    icone: Building2,
-    titulo: 'Complete os dados da instituição',
-    texto: 'NUIT, registo no Banco de Moçambique, contactos e morada. Depois, registe o dispositivo.',
-  },
-  {
-    icone: FileSpreadsheet,
-    titulo: 'Registe os clientes',
-    texto: 'Um a um ou importando a sua lista de Excel, com verificação de BI, NUIT e telefone.',
-  },
-]
-
-function ComoFunciona() {
-  return (
-    <section id="como-funciona" className="scroll-mt-16 border-y border-border bg-card/60 py-12">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 md:grid-cols-3">
-        {PASSOS.map((p, i) => (
-          <div key={p.titulo} className="flex gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary font-display font-bold text-primary-foreground">
-              {i + 1}
-            </span>
-            <div>
-              <p className="flex items-center gap-2 font-semibold">
-                <p.icone size={16} className="text-primary" />
-                {p.titulo}
-              </p>
-              <p className="mt-1 text-sm text-muted-foreground">{p.texto}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-    </section>
-  )
-}
-
-const FUNCIONALIDADES = [
-  {
-    icon: BarChart3,
-    titulo: 'Painel com indicadores',
-    descricao: 'Carteira activa, clientes, documentos por verificar e, com o crédito, PAR 30/60/90 e taxa de recuperação.',
-    span: 'lg:col-span-4',
-  },
-  {
-    icon: TrendingUp,
-    titulo: 'Motor de crédito',
-    descricao: 'Flat, saldo devedor e Price em meticais, com TAN, TAEG e FINC em PDF.',
-    span: 'lg:col-span-2',
-  },
-  {
-    icon: BellRing,
-    titulo: 'Alertas de atraso',
-    descricao: 'Saiba quem está em atraso e cobre na hora certa.',
-    span: 'lg:col-span-2',
-  },
-  {
-    icon: Users,
-    titulo: 'Clientes e grupos solidários',
-    descricao:
-      'Cadastro com BI, NUIT e documentos obrigatórios. Grupos com acta de constituição e termo de responsabilidade solidária. Importação a partir de Excel.',
-    span: 'lg:col-span-4',
-  },
-  {
-    icon: FileText,
-    titulo: 'Pagamentos e comprovativos',
-    descricao: 'Comprovativo obrigatório, confirmação pelo caixa e alocação mora → juros → capital, com recibos numerados.',
-    span: 'lg:col-span-3',
-  },
-  {
-    icon: LockKeyhole,
-    titulo: 'Utilizadores e dispositivos',
-    descricao: 'Perfis de gestor, oficial, caixa e auditor. Cada acesso fica registado: sabe sempre quem alterou o quê e quando.',
-    span: 'lg:col-span-3',
-  },
-]
+// ---------------------------------------------------------------------------
+// Secções
+// ---------------------------------------------------------------------------
 
 function Funcionalidades() {
   return (
-    <section id="funcionalidades" className="scroll-mt-16 py-16 md:py-24">
+    <section id="funcionalidades" className="entra-inclinada scroll-mt-16 bg-background py-16 md:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="mb-10 max-w-2xl">
-          <h2 className="font-display text-3xl font-bold tracking-tight md:text-5xl">Tudo o que a sua carteira precisa.</h2>
-          <p className="mt-4 text-muted-foreground">
-            Menos folhas de Excel, mais controlo sobre cada empréstimo — do pedido à última prestação.
-          </p>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          {FUNCIONALIDADES.map((f) => (
-            <article
-              key={f.titulo}
-              onPointerMove={brilhoNoCursor}
-              className={`cartao-brilho flex flex-col gap-2 rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary ${f.span}`}
-            >
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-soft text-primary-soft-foreground">
-                <f.icon size={22} />
-              </span>
-              <h3 className="mt-2 font-display text-xl font-bold">{f.titulo}</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground">{f.descricao}</p>
-            </article>
+        <h2 className="landing-titulo max-w-3xl font-display font-bold">{FUNCIONALIDADES.titulo}</h2>
+        <div className="mt-12 md:mt-16">
+          {FUNCIONALIDADES.itens.map((f) => (
+            <Revelar key={f.titulo}>
+              <article className="grid gap-x-10 gap-y-2 border-t border-border py-7 md:grid-cols-[1fr_1.25fr_0.9fr] md:items-baseline">
+                <h3 className="font-display text-2xl font-bold tracking-[-0.02em]">{f.titulo}</h3>
+                <p className="max-w-lg leading-relaxed text-muted-foreground">{f.texto}</p>
+                <p className="text-sm font-medium text-primary md:text-right">{f.detalhe}</p>
+              </article>
+            </Revelar>
           ))}
         </div>
       </div>
@@ -348,7 +492,6 @@ function Funcionalidades() {
 }
 
 const INICIO_SIMULACAO = new Date(2026, 0, 1)
-
 const METODOS: { valor: MetodoJuro; nome: string }[] = [
   { valor: 'price', nome: 'Price' },
   { valor: 'flat', nome: 'Flat' },
@@ -360,8 +503,8 @@ function Deslizador({
   valor,
   texto,
   ...props
-}: { rotulo: string; valor: number; texto: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value'>) {
-  const id = React.useId()
+}: { rotulo: string; valor: number; texto: string } & Omit<InputHTMLAttributes<HTMLInputElement>, 'value'>) {
+  const id = useId()
   return (
     <div>
       <label htmlFor={id} className="mb-2 flex justify-between gap-3 font-semibold">
@@ -374,37 +517,45 @@ function Deslizador({
 }
 
 function Simulador() {
-  const [valor, setValor] = React.useState(50000)
-  const [prazo, setPrazo] = React.useState(12)
-  const [juro, setJuro] = React.useState(5)
-  const [metodo, setMetodo] = React.useState<MetodoJuro>('price')
+  const [valor, setValor] = useState(50000)
+  const [meses, setMeses] = useState(12)
+  const [juro, setJuro] = useState(5)
+  const [metodo, setMetodo] = useState<MetodoJuro>('price')
 
-  // Mesmo motor (decimal.js) usado na aplicação; as datas não são mostradas
-  const plano = React.useMemo(
-    () => calcularAmortizacao(metodo, new Decimal(valor), new Decimal(juro).div(100), prazo, INICIO_SIMULACAO, 'mensal'),
-    [valor, prazo, juro, metodo],
+  const plano = useMemo(
+    () =>
+      calcularAmortizacao(metodo, new Decimal(valor), new Decimal(juro).div(100), meses, INICIO_SIMULACAO, 'mensal'),
+    [valor, meses, juro, metodo]
   )
   const maior = plano.prestacoes.reduce((m, p) => Decimal.max(m, p.total), new Decimal(0))
   const primeira = plano.prestacoes[0]
 
   return (
-    <section id="simulador" className="scroll-mt-16 border-y border-border bg-card/60 py-16 md:py-24">
+    <section id="simulador" className="entra-inclinada scroll-mt-16 bg-card py-16 md:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <h2 className="max-w-xl font-display text-3xl font-bold tracking-tight md:text-5xl">Simule um crédito em segundos.</h2>
-        <p className="mt-4 max-w-2xl text-muted-foreground">É assim que o Phakiti calcula prestações e juros. Mova os controlos.</p>
-
-        <div className="mt-10 grid items-center gap-10 lg:grid-cols-2">
+        <h2 className="landing-titulo max-w-2xl font-display font-bold">Simule um crédito em segundos.</h2>
+        <p className="mt-4 max-w-2xl text-muted-foreground">
+          É assim que o Phakiti calcula prestações e juros. Mova os controlos.
+        </p>
+        <div className="mt-12 grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <div className="space-y-6">
-            <div className="inline-flex rounded-full border border-border bg-background p-1" role="group" aria-label="Método de cálculo">
+            <div
+              className="inline-flex rounded-full border border-border bg-background p-1"
+              role="group"
+              aria-label="Método de cálculo"
+            >
               {METODOS.map((m) => (
                 <button
                   key={m.valor}
                   type="button"
                   onClick={() => setMetodo(m.valor)}
                   aria-pressed={metodo === m.valor}
-                  className={`rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
-                    metodo === m.valor ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-                  }`}
+                  className={cn(
+                    'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                    metodo === m.valor
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
                 >
                   {m.nome}
                 </button>
@@ -421,11 +572,11 @@ function Simulador() {
             />
             <Deslizador
               rotulo="Prazo"
-              valor={prazo}
-              texto={`${prazo} meses`}
+              valor={meses}
+              texto={`${meses} meses`}
               min={3}
               max={36}
-              onChange={(e) => setPrazo(Number(e.target.value))}
+              onChange={(e) => setMeses(Number(e.target.value))}
             />
             <Deslizador
               rotulo="Juro mensal"
@@ -438,22 +589,26 @@ function Simulador() {
             />
           </div>
 
-          <div className="rounded-3xl border border-border bg-background p-6 sm:p-8">
-            <p className="text-sm text-muted-foreground">{metodo === 'saldo_devedor' ? '1.ª prestação mensal' : 'Prestação mensal'}</p>
-            <p className="font-display text-4xl font-bold tracking-tight text-primary sm:text-5xl">{formatMZN(primeira.total)}</p>
-            <div className="mt-6 flex h-28 items-end gap-[3px]" aria-label="Capital e juros em cada prestação">
+          <div className="rounded-[28px] bg-background p-6 sm:p-8">
+            <p className="text-sm text-muted-foreground">
+              {metodo === 'saldo_devedor' ? '1.ª prestação mensal' : 'Prestação mensal'}
+            </p>
+            <p className="whitespace-nowrap font-display text-3xl font-bold tracking-[-0.03em] tabular-nums text-primary sm:text-5xl">
+              {formatMZN(primeira.total)}
+            </p>
+            <div className="mt-10 flex h-36 items-end gap-1" aria-label="Capital e juros em cada prestação">
               {plano.prestacoes.map((p) => (
                 <div
                   key={p.numero}
                   title={`Prestação ${p.numero}: capital ${formatMZN(p.capital)}, juros ${formatMZN(p.juros)}`}
-                  className="flex min-w-[3px] flex-1 flex-col justify-end overflow-hidden rounded-t-[3px] bg-dourado"
+                  className="flex simulador-barra min-w-[3px] flex-1 flex-col justify-end bg-dourado"
                   style={{ height: `${p.total.div(maior).mul(100).toFixed(2)}%` }}
                 >
-                  <div className="rounded-t-[3px] bg-primary" style={{ height: `${p.capital.div(p.total).mul(100).toFixed(2)}%` }} />
+                  <div className="bg-primary" style={{ height: `${p.capital.div(p.total).mul(100).toFixed(2)}%` }} />
                 </div>
               ))}
             </div>
-            <div className="mt-4 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+            <div className="mt-8 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
               <span>
                 Total a pagar: <b className="text-foreground">{formatMZN(plano.totalPagar)}</b>
               </span>
@@ -477,179 +632,159 @@ function Simulador() {
   )
 }
 
-const BARRAS = [40, 52, 48, 61, 58, 70, 66, 78, 74, 85, 90, 96]
-const ALERTAS = [
-  ['Cliente A · prestação 4/12', '3 dias'],
-  ['Grupo solidário B', '7 dias'],
-  ['Cliente C · prestação 2/6', '12 dias'],
-  ['Associação D', '15 dias'],
-]
-const INDICADORES = [
-  { alvo: 4.8, d: 1, s: '', rotulo: 'Milhões MT em carteira' },
-  { alvo: 94, d: 0, s: '%', rotulo: 'Recuperação' },
-  { alvo: 23, d: 0, s: '', rotulo: 'Prestações vencidas' },
-]
-
-function PainelIlustrativo() {
-  const [ref, visivel] = useVisivel<HTMLDivElement>()
+function SemLigacao() {
+  const [ligado, setLigado] = useState(false)
+  const Icone = ligado ? Wifi : WifiOff
   return (
-    <section id="painel" className="scroll-mt-16 py-16 md:py-24">
-      <div ref={ref} className="mx-auto max-w-7xl px-4 sm:px-6">
-        <h2 className="max-w-xl font-display text-3xl font-bold tracking-tight md:text-5xl">Veja a carteira de relance.</h2>
-        <p className="mt-4 text-muted-foreground">Exemplo ilustrativo do painel, com dados fictícios.</p>
-        <div className="mt-10 grid gap-4 lg:grid-cols-3">
-          <article onPointerMove={brilhoNoCursor} className="cartao-brilho rounded-2xl border border-border bg-card p-6 lg:col-span-2">
-            <div className="grid grid-cols-3 gap-3">
-              {INDICADORES.map((k) => (
-                <div key={k.rotulo} className="rounded-xl border border-border bg-background p-3 sm:p-4">
-                  <b className="block font-display text-2xl tracking-tight sm:text-3xl">
-                    <Contador alvo={k.alvo} decimais={k.d} sufixo={k.s} activo={visivel} />
-                  </b>
-                  <span className="text-xs text-muted-foreground sm:text-sm">{k.rotulo}</span>
-                </div>
-              ))}
+    <section className="bg-background py-16 md:py-28">
+      <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-2 lg:gap-16">
+        <Revelar>
+          <h2 className="landing-titulo font-display font-bold">{OFFLINE.titulo}</h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">{OFFLINE.texto}</p>
+          <p className="mt-4 max-w-xl text-sm text-muted-foreground">{OFFLINE.nota}</p>
+        </Revelar>
+        <Revelar>
+          <div className="rounded-[28px] bg-card p-6 sm:p-8">
+            <div className="flex items-center justify-between gap-4">
+              <p className="flex items-center gap-3 font-semibold" aria-live="polite">
+                <Icone size={20} className={ligado ? 'text-primary' : 'text-destructive'} />
+                {ligado ? 'Ligação reposta' : 'Sem ligação'}
+              </p>
+              <Button variant="outline" size="sm" className="rounded-full px-4" onClick={() => setLigado((v) => !v)}>
+                {ligado ? 'Cortar a rede' : 'Repor a rede'}
+              </Button>
             </div>
-            <div className="mt-6 flex h-32 items-end gap-2">
-              {BARRAS.map((h, i) => (
-                <i
-                  key={i}
-                  className="flex-1 rounded-t-lg rounded-b-sm bg-gradient-to-t from-primary to-dourado transition-[height] duration-1000 ease-out"
-                  style={{ height: visivel ? `${h}%` : '0%', transitionDelay: `${i * 70}ms` }}
-                />
-              ))}
-            </div>
-            <p className="mt-3 text-sm text-muted-foreground">Cobranças dos últimos 12 meses</p>
-          </article>
-          <article onPointerMove={brilhoNoCursor} className="cartao-brilho rounded-2xl border border-border bg-card p-6">
-            <h3 className="font-display text-xl font-bold">Alertas</h3>
-            <ul className="mt-3">
-              {ALERTAS.map(([quem, atraso]) => (
-                <li key={quem} className="flex justify-between gap-3 border-t border-border py-2.5 text-sm">
-                  <span>{quem}</span>
-                  <em className="whitespace-nowrap font-semibold not-italic text-destructive">{atraso}</em>
+            <ul className="mt-6">
+              {OFFLINE.operacoes.map((o, i) => (
+                <li key={o} className="flex items-center justify-between gap-4 border-t border-border py-4">
+                  <span>{o}</span>
+                  <span
+                    className={cn(
+                      'whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-300',
+                      ligado ? 'bg-primary text-primary-foreground' : 'bg-secondary text-secondary-foreground'
+                    )}
+                    style={{ transitionDelay: ligado ? `${i * 220}ms` : '0ms' }}
+                  >
+                    {ligado ? 'Enviado' : 'Guardado aqui'}
+                  </span>
                 </li>
               ))}
             </ul>
-          </article>
-        </div>
+            <p className="border-t border-border pt-4 text-xs text-muted-foreground">Demonstração. Nada é enviado.</p>
+          </div>
+        </Revelar>
       </div>
     </section>
   )
 }
 
 function Conformidade() {
-  const itens = [
-    { titulo: 'Livro de reclamações', texto: 'Electrónico, com prazos de 30+10 dias, alertas e relatório mensal para o Banco de Moçambique.' },
-    { titulo: 'Classificação de risco', texto: 'Classes 1 a 5 com limiares configuráveis por instituição, alinhadas com o Aviso 10/GBM/2020.' },
-    { titulo: 'Registo no BM', texto: 'O primeiro acesso pede o número de registo no Banco de Moçambique para activar a instituição.' },
-  ]
   return (
-    <section id="conformidade" className="scroll-mt-16 border-y border-border bg-card/60 px-4 py-16 sm:px-6 md:py-24">
-      <div className="mx-auto max-w-5xl">
-        <div className="mb-10 text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary-soft-foreground">
-            <ShieldCheck size={14} />
-            Segurança e conformidade
-          </span>
-          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight md:text-5xl">Construído sobre a lei moçambicana</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            Desenhado com base nos Avisos 8, 9 e 10/GBM/2020 do Banco de Moçambique, no Decreto n.º 57/2004 (Regulamento das
-            Microfinanças) e na Lei n.º 20/2020.
-          </p>
+    <section id="conformidade" className="entra-inclinada scroll-mt-16 bg-card py-16 md:pb-40 md:pt-28">
+      <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <div>
+          <h2 className="landing-titulo font-display font-bold">{CONFORMIDADE.titulo}</h2>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground text-pretty">{CONFORMIDADE.texto}</p>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {itens.map((i) => (
-            <article
-              key={i.titulo}
-              onPointerMove={brilhoNoCursor}
-              className="cartao-brilho rounded-2xl border border-border bg-card p-6 transition-colors hover:border-primary"
-            >
-              <h3 className="font-display text-lg font-bold">{i.titulo}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{i.texto}</p>
-            </article>
+        <dl>
+          {CONFORMIDADE.itens.map((c) => (
+            <Revelar key={c.titulo} className="border-t border-border py-6">
+              <dt className="font-display text-xl font-bold tracking-[-0.02em]">{c.titulo}</dt>
+              <dd className="mt-2 max-w-lg leading-relaxed text-muted-foreground">{c.texto}</dd>
+            </Revelar>
           ))}
-        </div>
+        </dl>
       </div>
     </section>
   )
 }
 
-function ChamadaFinal() {
+/** Nome da marca esticado à largura do contentor. */
+function MarcaLarga() {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const pai = el?.parentElement
+    if (!el || !pai) return
+    const ajustar = () => {
+      el.style.fontSize = '100px'
+      el.style.fontSize = `${(100 * pai.clientWidth) / Math.max(1, el.offsetWidth)}px`
+    }
+    ajustar()
+    document.fonts?.ready.then(ajustar)
+    const obs = new ResizeObserver(ajustar)
+    obs.observe(pai)
+    return () => obs.disconnect()
+  }, [])
   return (
-    <section className="px-4 py-16 sm:px-6 md:py-24">
-      <div className="mx-auto max-w-5xl rounded-[2rem] bg-gradient-to-br from-[#1a4a4f] to-[#006066] px-6 py-16 text-center text-white sm:py-20">
-        <h2 className="mx-auto max-w-xl font-display text-3xl font-bold tracking-tight md:text-5xl">
-          Pronto para organizar a sua carteira?
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-white/85">
-          45 dias grátis, sem cartão de crédito. Ou fale connosco e veja o Phakiti a funcionar com os dados da sua instituição.
-        </p>
-        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-          <Button size="lg" asChild className="rounded-full bg-white text-[#0f2a33] hover:bg-white/90">
+    <div className="overflow-hidden" aria-hidden>
+      <span ref={ref} className="landing-marca font-display font-extrabold text-[var(--marca-larga)]">
+        PHAKITI
+      </span>
+    </div>
+  )
+}
+
+function Fecho() {
+  return (
+    <section data-petroleo className="entra-inclinada petroleo bg-background pt-16 text-foreground md:pt-24">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <h2 className="landing-titulo max-w-3xl font-display font-bold">{FECHO.titulo}</h2>
+        <ol className="mt-12 grid gap-8 md:grid-cols-3 md:gap-10">
+          {FECHO.passos.map(([titulo, texto], i) => (
+            <li key={titulo} className="border-t border-border pt-5">
+              <h3 className="font-display text-xl font-bold tracking-[-0.02em]">
+                {i + 1}. {titulo}
+              </h3>
+              <p className="mt-2 max-w-sm leading-relaxed text-muted-foreground">{texto}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-12 flex flex-col gap-3 sm:flex-row">
+          <Button size="lg" asChild className="rounded-full bg-dourado text-[#2b2000] hover:bg-dourado/90">
             <Link to="/registar">
-              Criar conta gratuita
+              {FECHO.accao}
               <ArrowRight size={16} className="ml-2" />
             </Link>
           </Button>
-          <Button
-            size="lg"
-            variant="outline"
-            asChild
-            className="rounded-full border-white/60 bg-transparent text-white hover:bg-white/10 hover:text-white"
-          >
+          <Button size="lg" variant="outline" asChild className="rounded-full bg-transparent text-foreground">
             <a href={WHATSAPP_DEMO} target="_blank" rel="noopener noreferrer">
               <MessageCircle size={16} className="mr-2" />
-              Pedir demonstração
+              {FECHO.secundaria}
             </a>
           </Button>
         </div>
+        <div className="mt-20 md:mt-28">
+          <MarcaLarga />
+        </div>
+        <footer className="flex flex-col gap-3 border-t border-border py-6 text-sm text-muted-foreground md:flex-row md:justify-between">
+          <p>© {ANO} Phakiti Moçambique. Não constitui aconselhamento jurídico.</p>
+          <p className="flex flex-wrap gap-x-5 gap-y-2">
+            <Link to="/termos" className="hover:text-foreground hover:underline">
+              Termos e Condições
+            </Link>
+            <Link to="/privacidade" className="hover:text-foreground hover:underline">
+              Política de Privacidade
+            </Link>
+          </p>
+        </footer>
       </div>
     </section>
-  )
-}
-
-function Rodape() {
-  return (
-    <footer className="bg-[#1a2c2f] px-4 py-8 text-[#f1f4f4] dark:bg-card dark:text-foreground sm:px-6">
-      <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-sm md:flex-row">
-        <div className="flex items-center gap-2">
-          <SimboloPhakiti fundo className="h-7 w-7 rounded-md p-0.5" />
-          <span>© {new Date().getFullYear()} Phakiti Moçambique</span>
-        </div>
-        <p className="flex items-center gap-1.5 text-center text-xs text-[#cbe8ec] dark:text-muted-foreground">
-          <Smartphone size={14} /> Funciona no PC, tablet e telemóvel. Não constitui aconselhamento jurídico.
-        </p>
-        <p className="flex gap-4 text-xs">
-          <Link to="/termos" className="text-[#cbe8ec] hover:underline dark:text-muted-foreground">
-            Termos e Condições
-          </Link>
-          <Link to="/privacidade" className="text-[#cbe8ec] hover:underline dark:text-muted-foreground">
-            Política de Privacidade
-          </Link>
-        </p>
-      </div>
-    </footer>
   )
 }
 
 export default function LandingPage() {
-  useFocoCursor()
   return (
-    <div id="topo" className="landing-raiz relative min-h-dvh overflow-x-clip bg-background text-foreground">
-      <div className="landing-foco" aria-hidden />
-      <div className="relative z-10">
-        <Navegacao />
-        <main>
-          <Hero />
-          <ComoFunciona />
-          <Funcionalidades />
-          <Simulador />
-          <PainelIlustrativo />
-          <Conformidade />
-          <ChamadaFinal />
-        </main>
-        <Rodape />
-      </div>
+    <div id="topo" className="min-h-dvh overflow-x-clip bg-background text-foreground">
+      <Cabecalho />
+      <main>
+        <Percurso />
+        <Funcionalidades />
+        <Simulador />
+        <SemLigacao />
+        <Conformidade />
+        <Fecho />
+      </main>
     </div>
   )
 }
