@@ -78,13 +78,14 @@ function NavLink({ item, aoNavegar }: { item: NavItem; aoNavegar?: () => void })
       onClick={aoNavegar}
       aria-current={activo ? 'page' : undefined}
       className={cn(
-        'flex items-center gap-3 rounded-md px-3 py-2 text-sm font-semibold transition-colors duration-150',
+        'relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors duration-150',
         activo
           ? 'bg-primary-soft text-primary-soft-foreground'
           : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
     >
-      <item.icon size={19} strokeWidth={activo ? 2.4 : 2} />
+      <span aria-hidden className={cn('h-1.5 w-1.5 shrink-0 rounded-full bg-dourado', !activo && 'opacity-0')} />
+      <item.icon size={18} strokeWidth={activo ? 2.3 : 1.9} />
       {item.label}
     </Link>
   )
@@ -95,12 +96,12 @@ function SidebarContent({ aoNavegar }: { aoNavegar?: () => void }) {
   const itens = useItensVisiveis()
 
   return (
-    <div className="flex h-full flex-col bg-card">
+    <div className="lateral-kapital flex h-full flex-col bg-card text-foreground">
       {/* Marca */}
       <div className="flex h-16 shrink-0 items-center gap-2.5 border-b border-border px-5">
         <SimboloPhakiti fundo className="h-9 w-9 shrink-0" />
         <div className="leading-tight">
-          <p className="font-display text-base font-bold tracking-wide text-marca">PHAKITI</p>
+          <p className="font-display text-base font-semibold tracking-wide text-marca">PHAKITI</p>
           <p className="text-xs text-muted-foreground">Portal da Instituição</p>
         </div>
       </div>
@@ -208,7 +209,16 @@ function BotaoVoltar() {
   )
 }
 
+/** Activa o visual Kapital enquanto o portal está aberto (no <html>, para chegar aos menus e diálogos). */
+function useVisualKapital() {
+  React.useEffect(() => {
+    document.documentElement.classList.add('kapital')
+    return () => document.documentElement.classList.remove('kapital')
+  }, [])
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
+  useVisualKapital()
   const [sidebarAberta, setSidebarAberta] = React.useState(false)
   const { perfil, instituicao, licenca } = useAuth()
   const titulo = useTituloSeccao()
@@ -217,7 +227,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
-      <aside className="hidden w-64 shrink-0 border-r border-border lg:flex lg:flex-col">
+      <aside className="hidden w-64 shrink-0 lg:flex lg:flex-col">
         <SidebarContent />
       </aside>
 
@@ -234,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Menu size={20} />
                 </button>
               </SheetTrigger>
-              <SheetContent side="left" className="w-72 p-0">
+              <SheetContent side="left" className="w-72 border-0 p-0">
                 <SheetTitle className="sr-only">Menu</SheetTitle>
                 <SidebarContent aoNavegar={() => setSidebarAberta(false)} />
               </SheetContent>

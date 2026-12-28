@@ -184,6 +184,13 @@ function GraficoClasses({ dados }: { dados: ResumoCarteira['porClasse'] }) {
   )
 }
 
+const CORES_BARRA = {
+  verde: 'var(--success)',
+  musgo: 'var(--primary)',
+  ouro: 'var(--dourado)',
+  terra: 'var(--destructive)',
+} as const
+
 function Indicador({
   titulo,
   valor,
@@ -191,6 +198,7 @@ function Indicador({
   icone: Icone,
   carregando,
   tom = 'primario',
+  barra = 'musgo',
   href,
 }: {
   titulo: string
@@ -199,12 +207,14 @@ function Indicador({
   icone: React.ComponentType<{ size?: number; className?: string }>
   carregando?: boolean
   tom?: 'primario' | 'aviso' | 'neutro'
+  /** Cor da barra à esquerda do cartão */
+  barra?: keyof typeof CORES_BARRA
   href?: string
 }) {
   const conteudo = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-muted-foreground">{titulo}</span>
+        <span className="rotulo-kapital">{titulo}</span>
         <Icone
           size={20}
           className={cn(tom === 'aviso' ? 'text-warning' : tom === 'neutro' ? 'text-muted-foreground' : 'text-primary')}
@@ -213,18 +223,19 @@ function Indicador({
       {carregando ? (
         <Skeleton className="h-8 w-24" />
       ) : (
-        <p className={cn('font-display text-2xl font-semibold tabular-nums', tom === 'neutro' && 'text-muted-foreground')}>{valor}</p>
+        <p className={cn('font-mono text-lg font-semibold tabular-nums sm:text-2xl', tom === 'neutro' && 'text-muted-foreground')}>{valor}</p>
       )}
       <p className="text-xs text-muted-foreground">{nota}</p>
     </>
   )
-  const classes = 'flex h-full flex-col justify-between gap-2 rounded-lg border border-border bg-card p-5'
+  const classes = 'flex h-full flex-col justify-between gap-2 rounded-lg border border-l-4 border-border bg-card p-5'
+  const estilo = { borderLeftColor: CORES_BARRA[barra] }
   return href ? (
-    <Link to={href} className={cn(classes, 'transition-colors hover:border-primary/50')}>
+    <Link to={href} style={estilo} className={cn(classes, 'transition-colors hover:border-primary/50')}>
       {conteudo}
     </Link>
   ) : (
-    <article className={classes}>{conteudo}</article>
+    <article style={estilo} className={classes}>{conteudo}</article>
   )
 }
 
@@ -307,6 +318,7 @@ export default function DashboardPage() {
               nota="Clientes em estado activo"
               icone={Users}
               carregando={isLoading}
+              barra="verde"
               href="/app/clientes"
             />
             <Indicador
@@ -315,6 +327,7 @@ export default function DashboardPage() {
               nota="Clientes registados desde o dia 1"
               icone={UserPlus}
               carregando={isLoading}
+              barra="verde"
             />
             <Indicador
               titulo="Grupos activos"
@@ -331,6 +344,7 @@ export default function DashboardPage() {
               icone={FileCheck2}
               carregando={isLoading}
               tom={r?.documentosPorVerificar ? 'aviso' : 'primario'}
+              barra="ouro"
             />
           </>
         )}
@@ -347,6 +361,7 @@ export default function DashboardPage() {
               icone={Wallet}
               carregando={aCarregarCarteira}
               tom={carteira ? 'primario' : 'neutro'}
+              barra="ouro"
               href="/app/emprestimos"
             />
             <Indicador
@@ -360,6 +375,7 @@ export default function DashboardPage() {
               icone={AlertTriangle}
               carregando={aCarregarCarteira}
               tom={carteira && carteira.par30.gt(0) ? 'aviso' : carteira ? 'primario' : 'neutro'}
+              barra="terra"
             />
           </>
         )}
