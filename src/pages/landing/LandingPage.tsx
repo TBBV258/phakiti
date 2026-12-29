@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { SimboloPhakiti } from '@/components/marca'
 import { AlternarTema } from '@/components/tema'
 import { cn } from '@/lib/utils'
+import { registarEvento } from '@/lib/estatisticas'
 import { Decimal, formatMZN } from '@/lib/money'
 import { calcularAmortizacao, type MetodoJuro } from '@/lib/amortizacao'
 
@@ -288,7 +289,7 @@ function Percurso() {
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button size="lg" asChild className="rounded-full bg-dourado text-[#2b2000] hover:bg-dourado/90">
-                <Link to="/registar">
+                <Link to="/registar" onClick={() => registarEvento('Iniciar teste', { local: 'topo' })}>
                   {HERO.accao}
                   <ArrowRight size={16} className="ml-2" />
                 </Link>
@@ -432,7 +433,7 @@ function Cabecalho() {
             <Link to="/login">Entrar</Link>
           </Button>
           <Button size="sm" asChild className="hidden rounded-full px-4 sm:inline-flex">
-            <Link to="/registar">Teste grátis</Link>
+            <Link to="/registar" onClick={() => registarEvento('Iniciar teste', { local: 'cabecalho' })}>Teste grátis</Link>
           </Button>
           <button
             type="button"
@@ -457,7 +458,7 @@ function Cabecalho() {
               <Link to="/login">Entrar</Link>
             </Button>
             <Button asChild className="rounded-full">
-              <Link to="/registar">Teste grátis</Link>
+              <Link to="/registar" onClick={() => registarEvento('Iniciar teste', { local: 'menu' })}>Teste grátis</Link>
             </Button>
           </div>
         </div>
@@ -742,7 +743,7 @@ function Fecho() {
         </ol>
         <div className="mt-12 flex flex-col gap-3 sm:flex-row">
           <Button size="lg" asChild className="rounded-full bg-dourado text-[#2b2000] hover:bg-dourado/90">
-            <Link to="/registar">
+            <Link to="/registar" onClick={() => registarEvento('Iniciar teste', { local: 'fecho' })}>
               {FECHO.accao}
               <ArrowRight size={16} className="ml-2" />
             </Link>

@@ -6,6 +6,7 @@ import { AuthProvider } from '@/modules/auth/AuthProvider'
 import { RotaProtegida } from '@/modules/auth/RotaProtegida'
 import { GestorOffline } from '@/offline/GestorOffline'
 import { EcraCarregamento } from '@/modules/auth/componentes'
+import { EstatisticasPublicas } from '@/lib/estatisticas'
 
 // Cada página é carregada só quando é aberta (o service worker guarda todas para uso offline)
 const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
@@ -67,6 +68,7 @@ export default function App() {
         <GestorOffline />
         {/* BASE_URL é '/' localmente e '/phakiti/' no GitHub Pages */}
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
+          <EstatisticasPublicas />
           <Suspense fallback={<EcraCarregamento />}>
           <Routes>
             {/* Página pública */}

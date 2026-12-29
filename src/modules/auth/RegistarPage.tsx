@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { useAuth } from './contexto'
 import { traduzirErro } from './erros'
 import { Alerta, AuthLayout, Campo, EcraCarregamento } from './componentes'
+import { registarEvento } from '@/lib/estatisticas'
 import { VERSAO_LEGAL } from '@/pages/legal/constantes'
 
 // Registo curto: só a conta. Os dados obrigatórios da instituição (NUIT, registo no BM,
@@ -75,6 +76,7 @@ export default function RegistarPage() {
       },
     })
     if (error) return setErro(traduzirErro(error))
+    if (!(data.user && data.user.identities?.length === 0)) registarEvento('Registo concluído')
     // Sem confirmação de email há sessão imediata: o redireccionamento acima leva a /boas-vindas
     if (data.session) return
     // Email já registado: o Supabase devolve um utilizador sem identidades
