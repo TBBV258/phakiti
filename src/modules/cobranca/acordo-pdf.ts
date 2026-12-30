@@ -38,7 +38,7 @@ export async function gerarAcordoPdf(dados: { instituicao: Instituicao | null; a
     referencia: `Empréstimo ${ref}`,
     instituicao,
     // TODO(confirmar): minuta jurídica revista por advogado (reconhecimento de dívida, foro, testemunhas)
-    notaRodape: 'TODO(confirmar) minuta jurídica do acordo de pagamento.',
+    notaRodape: 'Acordo de pagamento celebrado entre a instituição e o cliente identificados acima.',
     porVias: true,
   })
 

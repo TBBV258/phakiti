@@ -39,7 +39,7 @@ export function AuthLayout({
       <header className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-semibold text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft size={17} />
           <span className="hidden sm:inline">Voltar à página inicial</span>
@@ -48,7 +48,7 @@ export function AuthLayout({
         <AlternarTema />
       </header>
 
-      <main className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
+      <main id="conteudo" className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6 sm:py-8">
         <section className={cn('flex w-full flex-col gap-6 rounded-xl border border-border bg-card p-6 sm:p-8', largura)}>
           <header className="flex flex-col items-center gap-2 text-center">
             <Link to="/" aria-label="Phakiti — página inicial">
@@ -104,6 +104,8 @@ export function Campo({
 }) {
   const [visivel, setVisivel] = React.useState(false)
   const palavraPasse = type === 'password'
+  // O leitor de ecrã lê o erro (ou a ajuda) quando o campo recebe o foco
+  const idNota = erro ? `${id}-erro` : ajuda ? `${id}-ajuda` : undefined
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-center justify-between gap-2">
@@ -116,7 +118,8 @@ export function Campo({
           id={id}
           type={palavraPasse && visivel ? 'text' : type}
           aria-invalid={!!erro}
-          className={cn(Icone && 'pl-10', palavraPasse && 'pr-10', erro && 'border-destructive')}
+          aria-describedby={idNota}
+          className={cn(Icone && 'pl-10', palavraPasse && 'pr-11', erro && 'border-destructive')}
           {...props}
         />
         {palavraPasse && (
@@ -124,16 +127,17 @@ export function Campo({
             type="button"
             onClick={() => setVisivel((v) => !v)}
             aria-label={visivel ? 'Esconder palavra-passe' : 'Mostrar palavra-passe'}
-            className="absolute right-2 rounded p-1 text-muted-foreground hover:text-foreground"
+            aria-pressed={visivel}
+            className="absolute right-0.5 inline-flex h-10 w-10 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {visivel ? <EyeOff size={17} /> : <Eye size={17} />}
           </button>
         )}
       </div>
       {erro ? (
-        <p className="text-xs text-destructive">{erro}</p>
+        <p id={`${id}-erro`} className="text-xs text-destructive">{erro}</p>
       ) : ajuda ? (
-        <p className="text-xs text-muted-foreground">{ajuda}</p>
+        <p id={`${id}-ajuda`} className="text-xs text-muted-foreground">{ajuda}</p>
       ) : null}
     </div>
   )

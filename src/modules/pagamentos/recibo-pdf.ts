@@ -43,7 +43,7 @@ export async function gerarRecibo(dados: {
     referencia: `N.º ${recibo.numero}`,
     instituicao: dados.instituicao,
     // TODO(confirmar): requisitos fiscais do recibo (série, IVA/isenção, menções obrigatórias)
-    notaRodape: 'TODO(confirmar) menções fiscais obrigatórias do recibo.',
+    notaRodape: 'Guarde este recibo. Para qualquer divergência, contacte a instituição.',
     porVias: true,
   })
 

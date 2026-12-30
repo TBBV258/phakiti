@@ -11,7 +11,7 @@ import { traduzirErro } from './erros'
 import { Alerta, AuthLayout, Campo, SeloSeguranca } from './componentes'
 
 const esquema = z.object({
-  email: z.string().trim().email('Email inválido.'),
+  email: z.string().trim().min(1, 'Indique o email.').email('Email inválido.'),
   palavraPasse: z.string().min(1, 'Indique a palavra-passe.'),
 })
 type Valores = z.infer<typeof esquema>

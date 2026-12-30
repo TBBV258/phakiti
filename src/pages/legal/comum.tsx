@@ -31,18 +31,18 @@ export function LayoutLegal({
       <header className="sticky top-0 z-10 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-4">
           <Logo />
-          <nav className="flex items-center gap-4 text-sm">
+          <nav className="flex items-center gap-1 text-sm sm:gap-4">
             <button
               type="button"
               onClick={() => (window.history.length > 1 ? window.history.back() : window.location.assign(import.meta.env.BASE_URL))}
-              className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <ArrowLeft size={16} /> Voltar
             </button>
-            <Link to="/termos" className="text-muted-foreground hover:text-foreground">
+            <Link to="/termos" className="hidden text-muted-foreground hover:text-foreground sm:inline">
               Termos
             </Link>
-            <Link to="/privacidade" className="text-muted-foreground hover:text-foreground">
+            <Link to="/privacidade" className="hidden text-muted-foreground hover:text-foreground sm:inline">
               Privacidade
             </Link>
           <AlternarTema />

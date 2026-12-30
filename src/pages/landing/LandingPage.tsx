@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { registarEvento } from '@/lib/estatisticas'
 import { Decimal, formatMZN } from '@/lib/money'
 import { calcularAmortizacao, type MetodoJuro } from '@/lib/amortizacao'
+import { formatarPercentagem } from '@/lib/formatos'
 
 // ---------------------------------------------------------------------------
 // Textos
@@ -421,7 +422,7 @@ function Cabecalho() {
             <a
               key={href}
               href={href}
-              className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
             >
               {nome}
             </a>
@@ -437,8 +438,9 @@ function Cabecalho() {
           </Button>
           <button
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border lg:hidden"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border lg:hidden"
             onClick={() => setAberto((v) => !v)}
+            aria-controls="menu-movel"
             aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={aberto}
           >
@@ -447,7 +449,7 @@ function Cabecalho() {
         </div>
       </nav>
       {aberto && (
-        <div className="border-t border-border px-4 pb-5 pt-3 lg:hidden">
+        <div id="menu-movel" className="border-t border-border px-4 pb-5 pt-3 lg:hidden">
           {LINKS.map(([href, nome]) => (
             <a key={href} href={href} onClick={() => setAberto(false)} className="block py-3 font-medium">
               {nome}
@@ -512,7 +514,7 @@ function Deslizador({
         {rotulo}
         <span className="font-mono text-primary">{texto}</span>
       </label>
-      <input id={id} type="range" value={valor} className="h-7 w-full accent-[var(--primary)]" {...props} />
+      <input id={id} type="range" value={valor} aria-valuetext={texto} className="h-11 w-full cursor-pointer accent-[var(--primary)]" {...props} />
     </div>
   )
 }
@@ -552,7 +554,7 @@ function Simulador() {
                   onClick={() => setMetodo(m.valor)}
                   aria-pressed={metodo === m.valor}
                   className={cn(
-                    'rounded-full px-4 py-1.5 text-sm font-medium transition-colors',
+                    'min-h-11 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9',
                     metodo === m.valor
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground'
@@ -616,6 +618,10 @@ function Simulador() {
               <span>
                 Juros: <b className="text-foreground">{formatMZN(plano.totalJuros)}</b>
               </span>
+            </div>
+            {/* TODO(confirmar): mostrar também a TAEG quando a fórmula efectiva (TIR) estiver aprovada */}
+            <div className="mt-1 text-sm text-muted-foreground">
+              Taxa anual nominal (TAN): <b className="text-foreground">{formatarPercentagem(plano.tan.toString(), 1)}</b>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">
@@ -777,8 +783,11 @@ function Fecho() {
 export default function LandingPage() {
   return (
     <div id="topo" className="min-h-dvh overflow-x-clip bg-background text-foreground">
+      <a href="#conteudo" className="sr-only z-50 rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Saltar para o conteúdo
+      </a>
       <Cabecalho />
-      <main>
+      <main id="conteudo" tabIndex={-1} className="outline-none">
         <Percurso />
         <Funcionalidades />
         <Simulador />

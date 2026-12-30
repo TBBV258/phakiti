@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import { traduzirErro } from './erros'
 import { Alerta, AuthLayout, Campo } from './componentes'
 
-const esquema = z.object({ email: z.string().trim().email('Email inválido.') })
+const esquema = z.object({ email: z.string().trim().min(1, 'Indique o email.').email('Email inválido.') })
 type Valores = z.infer<typeof esquema>
 
 export default function RecuperarPage() {

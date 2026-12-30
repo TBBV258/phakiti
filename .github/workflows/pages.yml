@@ -55,6 +55,7 @@ jobs:
         run: npm run build
         env:
           PHAKITI_BASE: ${{ vars.PHAKITI_DOMINIO && '/' || format('/{0}/', github.event.repository.name) }}
+          PHAKITI_SITE: ${{ vars.PHAKITI_DOMINIO && format('https://{0}/', vars.PHAKITI_DOMINIO) || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
       # SPA: o GitHub Pages serve 404.html para rotas como /phakiti/login
       - run: cp dist/index.html dist/404.html
       # Pré-visualizações dos branches. O 404.html é do main, por isso copia-se o index.html da

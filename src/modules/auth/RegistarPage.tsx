@@ -18,7 +18,7 @@ const esquema = z
   .object({
     nome: z.string().trim().min(2, 'Indique o seu nome.').max(120),
     nomeInstituicao: z.string().trim().min(2, 'Indique o nome da instituição.').max(200),
-    email: z.string().trim().email('Email inválido.'),
+    email: z.string().trim().min(1, 'Indique o email.').email('Email inválido.'),
     palavraPasse: z.string().min(8, 'Mínimo de 8 caracteres.'),
     confirmar: z.string(),
     aceito: z.literal(true, { error: 'Tem de aceitar os termos para continuar.' }),

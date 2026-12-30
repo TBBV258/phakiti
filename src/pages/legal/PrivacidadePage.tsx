@@ -89,6 +89,11 @@ export default function PrivacidadePage() {
         <ul>
           <li><strong>Supabase</strong> — base de dados, autenticação e armazenamento de ficheiros.</li>
           <li><strong>GitHub Pages</strong> — alojamento da aplicação web (não guarda dados das contas).</li>
+          <li>
+            <strong>Plausible Analytics</strong> — estatísticas de visitas, só nas páginas públicas (início, entrada,
+            registo, termos e privacidade). Não usa cookies, não guarda o endereço IP nem identifica visitantes, e nunca
+            corre dentro do portal.
+          </li>
           <li>{/* TODO(confirmar): fornecedores de email/SMS */}Fornecedores de envio de email e SMS, quando activados.</li>
         </ul>
         <p>Só partilhamos dados com autoridades quando a lei o exige.</p>
@@ -136,7 +141,7 @@ export default function PrivacidadePage() {
         <p>
           A aplicação guarda no seu navegador a sessão de autenticação, a chave privada do dispositivo (que nunca sai do
           dispositivo) e dados para funcionamento sem internet. Não usamos cookies de publicidade nem de rastreio de
-          terceiros.
+          terceiros. As estatísticas de visitas das páginas públicas (Plausible) não usam cookies nem armazenamento local.
         </p>
       </Seccao>
 

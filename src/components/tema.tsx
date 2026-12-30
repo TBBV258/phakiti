@@ -71,7 +71,7 @@ export function AlternarTema({ className }: { className?: string }) {
       title={`${ROTULO[tema]} (clique para mudar)`}
       aria-label={`${ROTULO[tema]}. Mudar tema`}
       className={cn(
-        'inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
+        'inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-9',
         className,
       )}
     >

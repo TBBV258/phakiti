@@ -27,6 +27,7 @@ import { NOMES_PAPEL } from '@/lib/tipos'
 import { useAuth } from '@/modules/auth/contexto'
 import { TrialBanner } from '@/modules/licenca/TrialBanner'
 import { IndicadorLigacao } from '@/offline/IndicadorLigacao'
+import { dbOffline } from '@/offline/db'
 
 interface NavItem {
   label: string
@@ -92,6 +93,18 @@ function NavLink({ item, aoNavegar }: { item: NavItem; aoNavegar?: () => void })
 
 function SidebarContent({ aoNavegar }: { aoNavegar?: () => void }) {
   const { perfil, instituicao, sair } = useAuth()
+  // As operações feitas sem ligação ficam no dispositivo e só seguem quando esta conta voltar a entrar
+  async function sairComAviso() {
+    const pendentes = perfil ? await dbOffline.outbox.where('utilizador').equals(perfil.user_id).count().catch(() => 0) : 0
+    if (
+      pendentes > 0 &&
+      !window.confirm(
+        `Tem ${pendentes} operação(ões) feitas sem ligação ainda por enviar. Ficam guardadas neste dispositivo e só são enviadas quando voltar a entrar com esta conta.\n\nSair mesmo assim?`,
+      )
+    )
+      return
+    await sair()
+  }
   const itens = useItensVisiveis()
 
   return (
@@ -134,10 +147,10 @@ function SidebarContent({ aoNavegar }: { aoNavegar?: () => void }) {
         </Link>
         <button
           type="button"
-          onClick={() => void sair()}
+          onClick={() => void sairComAviso()}
           aria-label="Sair"
           title="Sair"
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:h-9 md:w-9"
         >
           <LogOut size={18} />
         </button>
@@ -217,6 +230,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background">
+      <a href="#conteudo" className="sr-only z-50 rounded-md bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
+        Saltar para o conteúdo
+      </a>
       <aside className="hidden w-64 shrink-0 border-r border-border lg:flex lg:flex-col">
         <SidebarContent />
       </aside>
@@ -228,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SheetTrigger asChild>
                 <button
                   type="button"
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border lg:hidden"
+                  className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border lg:hidden md:h-9 md:w-9"
                   aria-label="Abrir menu"
                 >
                   <Menu size={20} />
@@ -255,7 +271,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Link
                     to="/app/conta"
                     aria-label="Notificações"
-                    className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                    className="relative inline-flex h-11 w-11 items-center justify-center rounded-md border border-border bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground md:h-9 md:w-9"
                   >
                     <Bell size={17} />
                     {temAviso && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />}
@@ -276,7 +292,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <TrialBanner apenasUrgente />
 
-        <main className="flex-1 overflow-auto p-4 pb-24 md:p-6 md:pb-6">
+        <main id="conteudo" tabIndex={-1} className="flex-1 overflow-auto p-4 pb-24 outline-none md:p-6 md:pb-6">
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>

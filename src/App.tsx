@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AppShell } from '@/app/AppShell'
 import { AuthProvider } from '@/modules/auth/AuthProvider'
@@ -7,6 +7,8 @@ import { RotaProtegida } from '@/modules/auth/RotaProtegida'
 import { GestorOffline } from '@/offline/GestorOffline'
 import { EcraCarregamento } from '@/modules/auth/componentes'
 import { EstatisticasPublicas } from '@/lib/estatisticas'
+import { ErroGlobal } from '@/app/ErroGlobal'
+import { TituloPagina } from '@/app/TituloPagina'
 
 // Cada página é carregada só quando é aberta (o service worker guarda todas para uso offline)
 const LandingPage = lazy(() => import('@/pages/landing/LandingPage'))
@@ -39,6 +41,7 @@ const ReclamacoesPage = lazy(() => import('@/modules/reclamacoes/ReclamacoesPage
 const RelatoriosPage = lazy(() => import('@/modules/relatorios/RelatoriosPage'))
 const LicencaPage = lazy(() => import('@/modules/licenca/LicencaPage'))
 const SuportePage = lazy(() => import('@/modules/suporte/SuportePage'))
+const NaoEncontradaPage = lazy(() => import('@/pages/NaoEncontradaPage'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -63,12 +66,14 @@ function AreaApp() {
 
 export default function App() {
   return (
+    <ErroGlobal>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
         <GestorOffline />
         {/* BASE_URL é '/' localmente e '/phakiti/' no GitHub Pages */}
         <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <EstatisticasPublicas />
+          <TituloPagina />
           <Suspense fallback={<EcraCarregamento />}>
           <Routes>
             {/* Página pública */}
@@ -132,11 +137,12 @@ export default function App() {
             />
 
             {/* Fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NaoEncontradaPage />} />
           </Routes>
           </Suspense>
         </BrowserRouter>
       </AuthProvider>
     </QueryClientProvider>
+    </ErroGlobal>
   )
 }

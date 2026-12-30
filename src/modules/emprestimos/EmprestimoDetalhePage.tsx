@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { CheckCircle2, FileDown, FileWarning, Landmark, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -30,7 +30,7 @@ import { NOMES_ESTADO_EMPRESTIMO, NOMES_METODO, type TipoGarantia } from './tipo
 export default function EmprestimoDetalhePage() {
   const { id = '' } = useParams()
   const { instituicao, tem } = useAuth()
-  const { data: emprestimo } = useEmprestimo(id)
+  const { data: emprestimo, isLoading: aCarregar, error: erroEmprestimo, refetch } = useEmprestimo(id)
   const { data: prestacoes = [] } = usePrestacoes(id)
   const idsPrestacoes = useMemo(() => prestacoes.map((p) => p.id), [prestacoes])
   const { data: alocacoes = [] } = useAlocacoes(id, idsPrestacoes)
@@ -70,6 +70,22 @@ export default function EmprestimoDetalhePage() {
 
   const podePagar = tem('pagamentos.criar')
 
+  if (erroEmprestimo)
+    return (
+      <Card className="space-y-3 p-6">
+        <p className="font-semibold">Não foi possível abrir o empréstimo.</p>
+        <p className="text-sm text-muted-foreground">{erroEmprestimo.message}</p>
+        <Button variant="outline" size="sm" onClick={() => void refetch()}>Tentar de novo</Button>
+      </Card>
+    )
+  if (!emprestimo && !aCarregar)
+    return (
+      <Card className="space-y-3 p-6">
+        <p className="font-semibold">Empréstimo não encontrado</p>
+        <p className="text-sm text-muted-foreground">Pode ter sido removido ou pertencer a outra instituição.</p>
+        <Button variant="outline" size="sm" asChild><Link to="/app/emprestimos">Ver empréstimos</Link></Button>
+      </Card>
+    )
   if (!emprestimo) return <p className="text-sm text-muted-foreground">A carregar empréstimo…</p>
 
   async function decidirPedido(decisao: 'aprovado' | 'rejeitado') {

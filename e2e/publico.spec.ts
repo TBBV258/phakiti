@@ -63,8 +63,12 @@ test('entrar: valida os campos sem contactar o servidor', async ({ page }) => {
   page.on('request', (r) => { if (r.url().includes('/auth/v1/token')) pedidos.push(r.url()) })
   await page.goto('login')
   await page.getByRole('button', { name: 'Entrar no portal' }).click()
-  await expect(page.getByText('Email inválido.')).toBeVisible()
+  await expect(page.getByText('Indique o email.')).toBeVisible()
   await expect(page.getByText('Indique a palavra-passe.')).toBeVisible()
+  // O erro fica ligado ao campo, para o leitor de ecrã o anunciar
+  const email = page.getByPlaceholder('nome@instituicao.co.mz')
+  await expect(email).toHaveAttribute('aria-invalid', 'true')
+  await expect(email).toHaveAccessibleDescription('Indique o email.')
   await page.getByPlaceholder('nome@instituicao.co.mz').fill('isto-nao-e-email')
   await page.getByRole('button', { name: 'Entrar no portal' }).click()
   await expect(page.getByText('Email inválido.')).toBeVisible()
@@ -76,7 +80,7 @@ test('registar: valida os campos obrigatórios e os termos', async ({ page }) =>
   await page.locator('form button[type="submit"]').click()
   await expect(page.getByText('Indique o nome da instituição.')).toBeVisible()
   await expect(page.getByText('Indique o seu nome.')).toBeVisible()
-  await expect(page.getByText('Email inválido.')).toBeVisible()
+  await expect(page.getByText('Indique o email.')).toBeVisible()
   await expect(page.getByText('Mínimo de 8 caracteres.')).toBeVisible()
   await expect(page.getByText('Tem de aceitar os termos para continuar.')).toBeVisible()
 })
@@ -89,10 +93,21 @@ for (const rota of ['app', 'app/clientes', 'app/emprestimos', 'app/pagamentos', 
   })
 }
 
-test('rota desconhecida volta à página inicial', async ({ page }) => {
+test('rota desconhecida mostra "Página não encontrada" com caminho de volta', async ({ page }) => {
   await page.goto('nao-existe')
-  await expect(page).toHaveURL(/\/phakiti\/?$/)
+  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
+  await expect(page).toHaveTitle(/Phakiti/)
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+  await page.getByRole('link', { name: 'Página inicial' }).click()
   await expect(page.getByRole('heading', { name: 'Simule um crédito em segundos.' })).toBeVisible()
+})
+
+test('cada página pública tem o seu título e é indexável', async ({ page }) => {
+  await page.goto('login')
+  await expect(page).toHaveTitle('Entrar · Phakiti')
+  await expect(page.locator('meta[name="robots"]')).toHaveCount(0)
+  await page.goto('termos')
+  await expect(page).toHaveTitle('Termos de utilização · Phakiti')
 })
 
 test('termos e privacidade abrem', async ({ page }) => {
@@ -108,4 +123,14 @@ test('a aplicação pode ser instalada (manifesto PWA)', async ({ request }) => 
   const m = await r.json()
   expect(m.short_name).toBe('Phakiti')
   expect(m.start_url).toBe('/phakiti/app')
+})
+
+test('há um atalho de teclado para saltar para o conteúdo', async ({ page }) => {
+  await page.goto('')
+  await expect(page.getByRole('heading', { name: 'Simule um crédito em segundos.' })).toBeAttached()
+  await page.keyboard.press('Tab')
+  const saltar = page.getByRole('link', { name: 'Saltar para o conteúdo' })
+  await expect(saltar).toBeFocused()
+  await saltar.press('Enter')
+  await expect(page).toHaveURL(/#conteudo$/)
 })

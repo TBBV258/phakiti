@@ -4,7 +4,17 @@
 export type ClasseRisco = 'normal' | 'atencao' | 'risco' | 'perda'
 export type EstadoCobranca = 'aberta' | 'em_curso' | 'resolvida' | 'cancelada'
 export type TipoContacto = 'chamada' | 'sms' | 'whatsapp' | 'visita' | 'email' | 'outro'
-export type ResultadoContacto = 'sem_resposta' | 'promessa_pagamento' | 'pagou' | 'recusou' | 'contacto_errado' | 'outro'
+export type ResultadoContacto =
+  | 'sem_resposta'
+  | 'promessa_pagamento'
+  | 'pagou'
+  | 'recusou'
+  | 'contacto_errado'
+  | 'cliente_ausente'
+  | 'garantia_nao_encontrada'
+  | 'mudou_morada'
+  | 'negocio_fechado'
+  | 'outro'
 
 export interface SituacaoCredito {
   emprestimo_id: string
@@ -99,6 +109,10 @@ export const NOMES_RESULTADO_CONTACTO: Record<ResultadoContacto, string> = {
   pagou: 'Diz que já pagou',
   recusou: 'Recusou pagar',
   contacto_errado: 'Contacto errado',
+  cliente_ausente: 'Visita: cliente ausente',
+  garantia_nao_encontrada: 'Visita: garantia não encontrada',
+  mudou_morada: 'Visita: mudou de morada',
+  negocio_fechado: 'Visita: negócio fechado',
   outro: 'Outro',
 }
 

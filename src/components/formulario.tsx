@@ -20,7 +20,7 @@ function Envolvente({ id, label, erro, ajuda, className, children }: Base & { ch
       <Label htmlFor={id}>{label}</Label>
       {children}
       {erro ? (
-        <p className="text-xs text-destructive">{erro}</p>
+        <p id={`${id}-erro`} className="text-xs text-destructive">{erro}</p>
       ) : ajuda ? (
         <p className="text-xs text-muted-foreground">{ajuda}</p>
       ) : null}
@@ -46,7 +46,7 @@ export function CampoSelect({
   const lista = Array.isArray(opcoes) ? opcoes : Object.entries(opcoes)
   return (
     <Envolvente id={id} label={label} erro={erro} ajuda={ajuda} className={className}>
-      <select id={id} aria-invalid={!!erro} className={cn(ESTILO, 'h-10', erro && 'border-destructive')} {...props}>
+      <select id={id} aria-invalid={!!erro} aria-describedby={erro ? `${id}-erro` : undefined} className={cn(ESTILO, 'h-10', erro && 'border-destructive')} {...props}>
         {vazio !== undefined && <option value="">{vazio}</option>}
         {lista.map(([valor, texto]) => (
           <option key={valor} value={valor}>
@@ -68,7 +68,7 @@ export function CampoTextoLongo({
 }: Base & Omit<React.ComponentProps<'textarea'>, 'id' | 'className'>) {
   return (
     <Envolvente id={id} label={label} erro={erro} ajuda={ajuda} className={className}>
-      <textarea id={id} rows={3} aria-invalid={!!erro} className={cn(ESTILO, erro && 'border-destructive')} {...props} />
+      <textarea id={id} rows={3} aria-invalid={!!erro} aria-describedby={erro ? `${id}-erro` : undefined} className={cn(ESTILO, erro && 'border-destructive')} {...props} />
     </Envolvente>
   )
 }

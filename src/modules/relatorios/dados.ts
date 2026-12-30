@@ -570,6 +570,7 @@ export async function relatorioReclamacoes(ano: number, mes: number): Promise<Re
       },
     ],
     // TODO(confirmar): formato oficial do reporte mensal pedido pelo Banco de Moçambique
-    nota: 'TODO(confirmar) formato oficial do reporte mensal ao Banco de Moçambique (Aviso n.º 9/GBM/2020).',
+    // TODO(confirmar): formato oficial do reporte mensal ao Banco de Moçambique (Aviso n.º 9/GBM/2020)
+    nota: 'Resumo interno. Confirme o formato do reporte com o Banco de Moçambique antes de o enviar.',
   }
 }

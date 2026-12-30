@@ -33,7 +33,7 @@ export async function gerarFinc(dados: {
     subtitulo: 'Simulação indicativa. As condições finais constam do contrato de crédito.',
     instituicao: dados.instituicao,
     // TODO(confirmar): modelo oficial da FINC e campos obrigatórios exigidos pelo Banco de Moçambique
-    notaRodape: 'Documento sujeito a validação legal. TODO(confirmar) modelo oficial da FINC.',
+    notaRodape: 'Simulação indicativa, sem valor contratual. As condições finais constam do contrato de crédito.',
   })
 
   doc.seccao('Identificação')
