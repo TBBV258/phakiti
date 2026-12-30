@@ -160,7 +160,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEstado({ ...VAZIO, carregando: false })
       return
     }
-    setEstado((e) => ({ ...e, carregando: true, sessao }))
+    // Revalidar a mesma conta (ligação que volta, configuração guardada) não mostra o ecrã de
+    // carregamento: a página e o que se está a escrever ficam como estão.
+    setEstado((e) =>
+      e.sessao?.user.id === sessao.user.id && e.perfil && !e.carregando ? { ...e, sessao } : { ...e, carregando: true, sessao },
+    )
     try {
       const dados = await carregarDados(sessao)
       if (pedido === pedidoActual.current) setEstado({ ...dados, sessao, carregando: false })

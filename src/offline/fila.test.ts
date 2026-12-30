@@ -59,7 +59,7 @@ vi.mock('@/lib/supabase', () => {
   }
 })
 
-const { enfileirar, sincronizar, operacoesDe } = await import('./fila')
+const { enfileirar, sincronizar, operacoesDe, descartar, voltarATentar } = await import('./fila')
 const { dbOffline, semLigacao } = await import('./db')
 
 const U = 'utilizador-1'
@@ -189,5 +189,107 @@ describe('sincronizar', () => {
     expect(await sincronizar(U)).toEqual({ enviadas: 0, recusadas: 1, porEnviar: 1 })
     const [op] = await operacoesDe(U)
     expect(op.erro).toBe('Este comprovativo já foi usado noutro pagamento.')
+  })
+})
+
+describe('cenários offline', () => {
+  const documento = (extra: Record<string, unknown> = {}) => {
+    n++
+    return {
+      id: `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`,
+      tipo: 'documento_cliente' as const,
+      utilizador: U,
+      instituicao: INST,
+      resumo: `Documento ${n}`,
+      dados: { clienteId: 'cli-1', tipo: 'bi', validade: null, descricao: null, ...extra },
+      ficheiro: new File(['bi'], 'bi.jpg', { type: 'image/jpeg' }),
+    }
+  }
+
+  it('uma operação recusada não impede o envio das seguintes', async () => {
+    respostas.insert.push({ error: { code: '23505', message: 'duplicate key value violates unique constraint "clientes_bi_uk"' } }, { error: null })
+    await enfileirar(novaOp('criar_cliente'))
+    await enfileirar(novaOp('criar_cliente'))
+    expect(await sincronizar(U)).toEqual({ enviadas: 1, recusadas: 1, porEnviar: 1 })
+    // a recusada não volta a ser enviada sozinha
+    expect(await sincronizar(U)).toEqual({ enviadas: 0, recusadas: 0, porEnviar: 1 })
+    expect(chamadas).toHaveLength(2)
+  })
+
+  it('cliente criado e depois editado sem ligação: cria primeiro, e várias edições contam como uma (a última)', async () => {
+    const criar = novaOp('criar_cliente')
+    await enfileirar(criar)
+    const editar = (nome: string) => ({ id: `editar-${criar.id}`, tipo: 'editar_cliente' as const, utilizador: U, instituicao: INST, resumo: `Alteração: ${nome}`, dados: { id: criar.id, nome } })
+    await enfileirar(editar('Nome 1'))
+    await enfileirar(editar('Nome final'))
+    expect(await operacoesDe(U)).toHaveLength(2)
+    expect(await sincronizar(U)).toEqual({ enviadas: 2, recusadas: 0, porEnviar: 0 })
+    expect(chamadas.map((c) => c.op)).toEqual(['insert', 'update'])
+    expect(chamadas[1].valores).toEqual({ nome: 'Nome final' })
+  })
+
+  it('duas sincronizações ao mesmo tempo (ligação volta + botão) enviam uma só vez', async () => {
+    await enfileirar(novaOp('criar_cliente'))
+    const [a, b] = await Promise.all([sincronizar(U), sincronizar(U)])
+    expect(a).toEqual(b)
+    expect(chamadas).toHaveLength(1)
+  })
+
+  it('documento: depois de uma falha de rede, o reenvio não carrega o ficheiro outra vez', async () => {
+    respostas.insert.push({ error: { message: 'Failed to fetch' } }, { error: null })
+    const op = documento()
+    await enfileirar(op)
+    expect((await sincronizar(U)).porEnviar).toBe(1)
+    expect(await sincronizar(U)).toEqual({ enviadas: 1, recusadas: 0, porEnviar: 0 })
+    expect(uploads).toHaveLength(1)
+    expect(uploads[0]).toMatch(new RegExp(`^${INST}/clientes/cli-1/.+\\.jpg$`))
+    const registos = chamadas.filter((c) => c.tabela === 'cliente_documentos')
+    expect(registos).toHaveLength(2)
+    expect(registos.every((c) => (c.valores as { ficheiro_path: string; id: string }).ficheiro_path === uploads[0])).toBe(true)
+    expect((registos[0].valores as { id: string }).id).toBe(op.id)
+  })
+
+  it('documento recusado: apaga o ficheiro já carregado e, ao tentar de novo, carrega outra vez', async () => {
+    respostas.insert.push({ error: { code: '42501', message: 'new row violates row-level security policy' } }, { error: null })
+    const op = documento()
+    await enfileirar(op)
+    expect(await sincronizar(U)).toEqual({ enviadas: 0, recusadas: 1, porEnviar: 1 })
+    expect(removidos).toEqual([uploads[0]])
+    await voltarATentar(op.id)
+    expect(await sincronizar(U)).toEqual({ enviadas: 1, recusadas: 0, porEnviar: 0 })
+    expect(uploads).toHaveLength(2)
+  })
+
+  it('descartar um pagamento recusado apaga o comprovativo já carregado', async () => {
+    respostas.rpc.push({ error: { code: 'P0001', message: 'O empréstimo já está liquidado.' } })
+    const op = novaOp('registar_pagamento')
+    await enfileirar(op)
+    await sincronizar(U)
+    await descartar(op.id)
+    expect(removidos).toEqual([uploads[0]])
+    expect(await operacoesDe(U)).toHaveLength(0)
+  })
+
+  it('pagamento cujo comprovativo se perdeu no dispositivo é recusado com explicação', async () => {
+    const op = { ...novaOp('registar_pagamento'), ficheiro: undefined }
+    await enfileirar(op)
+    expect(await sincronizar(U)).toEqual({ enviadas: 0, recusadas: 1, porEnviar: 1 })
+    expect((await operacoesDe(U))[0].erro).toMatch(/comprovativo perdeu-se/)
+    expect(chamadas).toHaveLength(0)
+  })
+
+  it('a ligação cai a meio da fila: o que já foi enviado sai, o resto espera', async () => {
+    await enfileirar(novaOp('criar_cliente'))
+    await enfileirar(novaOp('criar_cliente'))
+    let enviados = 0
+    respostas.insert.push({ error: null })
+    // depois do primeiro envio, o navegador fica sem rede
+    window.addEventListener('phakiti-outbox', () => {
+      if (chamadas.length === 1 && enviados++ === 0) online = false
+    })
+    const r = await sincronizar(U)
+    expect(r.enviadas).toBe(1)
+    expect(r.porEnviar).toBe(1)
+    expect(chamadas).toHaveLength(1)
   })
 })

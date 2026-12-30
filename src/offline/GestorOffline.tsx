@@ -11,7 +11,7 @@ const INTERVALO_SYNC_MS = 60_000
 
 export function GestorOffline() {
   const qc = useQueryClient()
-  const { sessao, perfil, offline, recarregar } = useAuth()
+  const { sessao, perfil, recarregar } = useAuth()
   const utilizador = sessao?.user.id
   const anterior = useRef<string | undefined>(undefined)
 
@@ -60,8 +60,9 @@ export function GestorOffline() {
       }
     }
     const aoLigar = () => {
-      // valida a sessão e a licença no servidor e envia o que ficou pendente
-      if (offline) void recarregar()
+      // valida de novo no servidor a conta, a licença e o dispositivo (pode ter sido
+      // revogado ou a licença ter expirado enquanto estava sem ligação) e envia o pendente
+      void recarregar()
       void enviar()
     }
     void enviar()
@@ -71,7 +72,7 @@ export function GestorOffline() {
       window.removeEventListener('online', aoLigar)
       clearInterval(id)
     }
-  }, [utilizador, perfil, offline, recarregar, qc])
+  }, [utilizador, perfil, recarregar, qc])
 
   return null
 }

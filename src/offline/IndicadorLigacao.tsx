@@ -22,7 +22,8 @@ export function IndicadorLigacao() {
   const comErro = ops.filter((o) => o.estado === 'erro').length
 
   // nada a mostrar: com ligação e sem envios pendentes
-  if (ligado && !offline && ops.length === 0) return null
+  // (com o painel aberto fica visível, para se ver o resultado de "Enviar agora")
+  if (ligado && !offline && ops.length === 0 && !aberto) return null
 
   async function enviar() {
     if (!sessao) return
