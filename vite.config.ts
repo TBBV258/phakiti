@@ -14,7 +14,8 @@ const base = process.env.PHAKITI_BASE ?? '/'
 
 // Endereço público do site (canonical, sitemap, partilha). Definido no workflow; localmente
 // usa o do GitHub Pages.
-const site = (process.env.PHAKITI_SITE ?? 'https://tbbv258.github.io/phakiti/').replace(/\/?$/, '/')
+// new URL() põe o domínio em minúsculas (o GitHub dá o nome do dono com maiúsculas)
+const site = new URL(process.env.PHAKITI_SITE ?? 'https://tbbv258.github.io/phakiti/').href.replace(/\/?$/, '/')
 
 // Páginas públicas: entram no sitemap e recebem uma cópia do index.html na sua pasta, para que o
 // GitHub Pages as sirva com estado 200 (as outras rotas usam o 404.html, que é a mesma app).
