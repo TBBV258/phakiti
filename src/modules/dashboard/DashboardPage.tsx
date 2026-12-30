@@ -28,6 +28,13 @@ import { CORES_BARRA_RISCO, DESCRICAO_CLASSE_RISCO, NOMES_CLASSE_RISCO, type Cla
 import { CORES_ESTADO_CLIENTE, NOMES_ESTADO_CLIENTE, type Cliente } from '@/modules/clientes/tipos'
 import { formatarTelefone } from '@/modules/clientes/validacao'
 import { formatarData as data, formatarNumero as numero } from '@/lib/formatos'
+import { desdePrimeiroMovimento, percentagemPar, useEvolucaoCarteira } from './evolucao'
+
+// Os gráficos (ECharts) vêm num ficheiro à parte, carregado só quando o painel abre.
+const graficos = () => import('./GraficosCarteira')
+const GraficoCarteiraPar = React.lazy(() => graficos().then((m) => ({ default: m.GraficoCarteiraPar })))
+const GraficoRecebidos = React.lazy(() => graficos().then((m) => ({ default: m.GraficoRecebidos })))
+const GraficoDesembolsosAnimado = React.lazy(() => graficos().then((m) => ({ default: m.GraficoDesembolsosAnimado })))
 
 type ClienteRecente = Pick<Cliente, 'id' | 'nome' | 'bi_numero' | 'telefone' | 'estado' | 'criado_em'>
 
@@ -116,35 +123,65 @@ function useCarteira(activo: boolean) {
   })
 }
 
-const NOMES_MES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
-/** Barras simples dos desembolsos dos últimos meses (só meses com dados). */
+/** Desembolsos dos últimos meses (só meses com dados), em barras animadas. */
 function GraficoDesembolsos({ dados }: { dados: ResumoCarteira['desembolsos'] }) {
-  const maximo = dados.reduce((m, d) => Decimal.max(m, d.valor), new Decimal(0))
   return (
     <article className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
       <header>
         <h2 className="text-base font-semibold">Desembolsos mensais</h2>
         <p className="text-xs text-muted-foreground">Valor desembolsado nos últimos 6 meses</p>
       </header>
-      <ul className="space-y-2.5">
-        {dados.map((d) => {
-          const [ano, mes] = d.mes.split('-')
-          const largura = maximo.isZero() ? 0 : d.valor.div(maximo).mul(100).toNumber()
-          return (
-            <li key={d.mes} className="grid grid-cols-[4.5rem_1fr_auto] items-center gap-3 text-sm">
-              <span className="text-muted-foreground">{NOMES_MES[Number(mes) - 1]} {ano}</span>
-              <span className="h-3 overflow-hidden rounded-full bg-muted">
-                <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(largura, 2)}%` }} />
-              </span>
-              <span className="font-mono text-xs tabular-nums">
-                {formatMZN(d.valor)} <span className="text-muted-foreground">({d.quantidade})</span>
-              </span>
-            </li>
-          )
-        })}
-      </ul>
+      <React.Suspense fallback={<Skeleton className="h-56 w-full" />}>
+        <GraficoDesembolsosAnimado dados={dados} />
+      </React.Suspense>
     </article>
+  )
+}
+
+/** Carteira, PAR 30+ e pagamentos recebidos nos últimos 12 meses. */
+function EvolucaoCarteira({ dados, carregando }: { dados: import('./evolucao').MesCarteira[]; carregando: boolean }) {
+  const meses = desdePrimeiroMovimento(dados)
+  const ultimo = meses[meses.length - 1]
+  const espera = <Skeleton className="h-64 w-full" />
+  return (
+    <section aria-labelledby="titulo-evolucao" className="grid gap-4 lg:grid-cols-5">
+      <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 lg:col-span-3">
+        <header className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 id="titulo-evolucao" className="text-base font-semibold">Evolução da carteira</h2>
+            <p className="text-xs text-muted-foreground">Capital em dívida e PAR 30+ no fim de cada mês</p>
+          </div>
+          {ultimo && (
+            <p className="text-xs text-muted-foreground sm:text-right">
+              PAR 30+ actual
+              <span className="block text-base font-semibold text-foreground tabular-nums">
+                {percentagemPar(ultimo).toFixed(1).replace('.', ',')}%
+              </span>
+            </p>
+          )}
+        </header>
+        {carregando ? espera : (
+          <React.Suspense fallback={espera}>
+            <GraficoCarteiraPar dados={meses} />
+          </React.Suspense>
+        )}
+      </article>
+      <article className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 lg:col-span-2">
+        <header className="flex items-start justify-between gap-2">
+          <div>
+            <h2 className="text-base font-semibold">Pagamentos recebidos</h2>
+            <p className="text-xs text-muted-foreground">Total confirmado em cada mês, já sem estornos</p>
+          </div>
+          <Link to="/app/relatorios" className="text-sm font-semibold text-primary hover:underline">Relatórios</Link>
+        </header>
+        {carregando ? espera : (
+          <React.Suspense fallback={espera}>
+            <GraficoRecebidos dados={meses} />
+          </React.Suspense>
+        )}
+      </article>
+    </section>
   )
 }
 
@@ -170,7 +207,7 @@ function GraficoClasses({ dados }: { dados: ResumoCarteira['porClasse'] }) {
             <li key={c} className="grid grid-cols-[7.5rem_1fr_auto] items-center gap-3 text-sm">
               <span className="text-muted-foreground" title={DESCRICAO_CLASSE_RISCO[c]}>{NOMES_CLASSE_RISCO[c]}</span>
               <span className="h-3 overflow-hidden rounded-full bg-muted">
-                <span className={cn('block h-full rounded-full', CORES_BARRA_RISCO[c])} style={{ width: `${d ? Math.max(largura, 2) : 0}%` }} />
+                <span className={cn('barra-animada block h-full rounded-full', CORES_BARRA_RISCO[c])} style={{ width: `${d ? Math.max(largura, 2) : 0}%` }} />
               </span>
               <span className="font-mono text-xs tabular-nums">
                 {total.isZero() || !d ? '0%' : `${largura.toFixed(1).replace('.', ',')}%`}{' '}
@@ -266,6 +303,7 @@ export default function DashboardPage() {
       ? carteira.par30.div(carteira.carteiraActiva).mul(100).toFixed(1).replace('.', ',')
       : null
   const primeiroNome = perfil?.nome?.split(' ')[0]
+  const { data: evolucao, isLoading: aCarregarEvolucao } = useEvolucaoCarteira(12, podeVerCarteira)
 
   return (
     <div className="space-y-6">
@@ -364,6 +402,11 @@ export default function DashboardPage() {
           </>
         )}
       </section>
+
+      {/* Evolução mensal: só aparece depois do primeiro desembolso */}
+      {podeVerCarteira && (aCarregarEvolucao || evolucao?.some((m) => !m.carteira.isZero() || !m.recebido.isZero())) && (
+        <EvolucaoCarteira dados={evolucao ?? []} carregando={aCarregarEvolucao} />
+      )}
 
       {/* Gráficos de crédito: vazios até haver empréstimos */}
       <section className="grid gap-4 lg:grid-cols-2">

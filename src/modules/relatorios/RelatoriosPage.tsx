@@ -1,5 +1,5 @@
 // Relatórios (Fase 6): pré-visualização no ecrã e exportação em PDF e Excel.
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { FileDown, FileSpreadsheet, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,8 @@ import { Alerta } from '@/modules/auth/componentes'
 import { useAuth } from '@/modules/auth/contexto'
 import { useProcurarClientes } from '@/modules/reclamacoes/api'
 import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton'
+import { desdePrimeiroMovimento, useEvolucaoCarteira } from '@/modules/dashboard/evolucao'
 import Auditoria from './Auditoria'
 import {
   relatorioAtrasos,
@@ -23,6 +25,34 @@ import {
   type Periodo,
 } from './dados'
 import { exportarExcel, exportarPdf, formatarValor, type Relatorio, type Seccao } from './modelo'
+
+// Gráficos animados (ECharts), carregados só quando um relatório com gráfico abre
+const graficos = () => import('@/modules/dashboard/GraficosCarteira')
+const GraficoCarteiraPar = lazy(() => graficos().then((m) => ({ default: m.GraficoCarteiraPar })))
+const GraficoRecebidos = lazy(() => graficos().then((m) => ({ default: m.GraficoRecebidos })))
+
+/** Evolução dos últimos 12 meses, por cima dos relatórios de carteira e de recebimentos. */
+function GraficoEvolucao({ tipo }: { tipo: 'carteira' | 'recebimentos' }) {
+  const { data: todos, isLoading } = useEvolucaoCarteira(12)
+  const data = todos ? desdePrimeiroMovimento(todos) : todos
+  if (!isLoading && !data?.some((m) => !m.carteira.isZero() || !m.recebido.isZero())) return null
+  const espera = <Skeleton className="h-64 w-full" />
+  return (
+    <Card className="p-4">
+      <h3 className="font-semibold text-sm">
+        {tipo === 'carteira' ? 'Carteira em dívida e PAR 30+, últimos 12 meses' : 'Pagamentos recebidos por mês, últimos 12 meses'}
+      </h3>
+      <p className="mb-2 text-xs text-muted-foreground">
+        {tipo === 'carteira' ? 'Situação no fim de cada mês (o mês corrente até hoje).' : 'Pagamentos confirmados, já sem estornos.'}
+      </p>
+      {isLoading || !data ? espera : (
+        <Suspense fallback={espera}>
+          {tipo === 'carteira' ? <GraficoCarteiraPar dados={data} /> : <GraficoRecebidos dados={data} />}
+        </Suspense>
+      )}
+    </Card>
+  )
+}
 
 type Chave = 'carteira' | 'atrasos' | 'recebimentos' | 'desembolsos' | 'garantias' | 'extracto' | 'reclamacoes' | 'auditoria'
 
@@ -182,6 +212,8 @@ function Vista({ chave }: { chave: Exclude<Chave, 'auditoria'> }) {
         </div>
         {erroExp && <p className="mt-2 text-sm text-destructive">{erroExp}</p>}
       </Card>
+
+      {(chave === 'carteira' || chave === 'recebimentos') && <GraficoEvolucao tipo={chave} />}
 
       {!pronto && <p className="text-sm text-muted-foreground">Escolha o cliente para ver o extracto.</p>}
       {error && <Alerta>{error.message}</Alerta>}
