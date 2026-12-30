@@ -54,7 +54,7 @@ export async function gerarFinc(dados: {
         ? [['Taxa de juro por prestação', `${taxaPorPeriodo(dados.taxaMensal, dados.periodicidade).mul(100).toFixed(4).replace('.', ',')}%`] as [string, string]]
         : []),
       ['TAN', `${dados.plano.tan.mul(100).toFixed(2).replace('.', ',')}%`],
-      ['TAEG (aproximada)', `${dados.plano.taeg.toFixed(2).replace('.', ',')}%`],
+      ['TAEG', `${dados.plano.taeg.toFixed(2).replace('.', ',')}%`],
       ['Total de juros', formatMZN(dados.plano.totalJuros)],
     ],
     2,
@@ -75,7 +75,7 @@ export async function gerarFinc(dados: {
     })),
   )
   doc.paragrafo(
-    'Valores calculados sem encargos adicionais (comissões, seguros ou impostos). A TAEG apresentada é uma aproximação.',
+    'Valores calculados sem encargos adicionais (comissões, seguros ou impostos). A TAEG é a taxa anual efectiva das prestações (TIR anualizada).',
     { tamanho: 7.5 },
   )
   doc.assinaturas(['O cliente', 'Pela instituição'])

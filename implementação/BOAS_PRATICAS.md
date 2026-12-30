@@ -49,12 +49,14 @@ Os pontos marcados "por confirmar" precisam de revisão jurídica antes de serem
 
 ## Encontrado e por decidir
 
-- **TAEG mal calculada.**
-  - A fórmula actual (juros ÷ capital ÷ duração × 12) dá valores menores do que a TAN nos planos Price e Saldo devedor. Por exemplo, a 5% ao mês em 12 meses dá 35,4%, quando a TAEG efectiva é cerca de 79,6%.
-  - A fórmula está no ecrã (`src/lib/amortizacao.ts`) e na base de dados (`simular_emprestimo`), e aparece na FINC.
-  - Proposta: TIR das prestações anualizada, `(1 + i)^períodos − 1`, incluindo comissões, nos dois lados e nos testes. Fórmula legal por confirmar.
-  - Até lá, a página inicial só mostra a TAN.
-- **Dados da entidade nas páginas legais.** Termos e privacidade mostram "[Denominação…]", "[NUIT]" e "[email]" (`src/pages/legal/constantes.ts`). É preciso o nome legal, o NUIT, a morada e os emails.
+- **TAEG mal calculada (corrigida a 30/12/2026).**
+  - A fórmula antiga (juros ÷ capital ÷ duração × 12) dava valores menores do que a TAN. Por exemplo, a 5% ao mês em 12 meses dava 35,4%.
+  - Agora é a TIR das prestações anualizada, `(1 + i)^períodos − 1`: dá 79,59% no mesmo exemplo.
+  - O cálculo é igual no ecrã (`calcularTAEG`) e na base de dados (`private.taeg_efectiva`), verificado em 33 casos.
+  - As comissões entram quando houver encargos registados. Fórmula legal por confirmar.
+- **Dados da entidade nas páginas legais.**
+  - A empresa ainda não existe. Termos e privacidade dizem que a entidade está em constituição e encaminham os pedidos para o Suporte.
+  - Quando existir, preencher `src/pages/legal/constantes.ts`.
 - **Protecção do registo.**
   - Captcha (Turnstile ou hCaptcha) no registo, na entrada e na recuperação.
   - SMTP próprio no Supabase Auth.

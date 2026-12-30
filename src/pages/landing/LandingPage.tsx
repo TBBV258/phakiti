@@ -619,9 +619,13 @@ function Simulador() {
                 Juros: <b className="text-foreground">{formatMZN(plano.totalJuros)}</b>
               </span>
             </div>
-            {/* TODO(confirmar): mostrar também a TAEG quando a fórmula efectiva (TIR) estiver aprovada */}
-            <div className="mt-1 text-sm text-muted-foreground">
-              Taxa anual nominal (TAN): <b className="text-foreground">{formatarPercentagem(plano.tan.toString(), 1)}</b>
+            <div className="mt-1 flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+              <span>
+                TAN: <b className="text-foreground">{formatarPercentagem(plano.tan.toString(), 1)}</b>
+              </span>
+              <span title="Taxa Anual Efectiva Global: custo anual do crédito, sem comissões nem impostos">
+                TAEG: <b className="text-foreground">{plano.taeg.toFixed(1).replace('.', ',')}%</b>
+              </span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
               <span className="flex items-center gap-1.5">

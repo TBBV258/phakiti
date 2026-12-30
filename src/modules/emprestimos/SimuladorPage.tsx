@@ -148,7 +148,7 @@ export default function SimuladorPage() {
                 <Card className="p-3"><p className="text-xs text-muted-foreground">Capital</p><p className="mt-1 font-bold">{formatMZN(plano.totalCapital)}</p></Card>
                 <Card className="p-3"><p className="text-xs text-muted-foreground">Juros</p><p className="mt-1 font-bold">{formatMZN(plano.totalJuros)}</p></Card>
                 <Card className="p-3"><p className="text-xs text-muted-foreground">Total</p><p className="mt-1 font-bold text-primary">{formatMZN(plano.totalPagar)}</p></Card>
-                <Card className="p-3"><p className="text-xs text-muted-foreground">TAN / TAEG</p><p className="mt-1 font-bold">{plano.tan.mul(100).toFixed(2)}% / {plano.taeg.toFixed(2)}%</p></Card>
+                <Card className="p-3"><p className="text-xs text-muted-foreground" title="TAEG: taxa anual efectiva das prestações, sem comissões nem impostos">TAN / TAEG</p><p className="mt-1 font-bold">{plano.tan.mul(100).toFixed(2)}% / {plano.taeg.toFixed(2)}%</p></Card>
               </div>
               <div className="max-h-[420px] overflow-auto">
                 <table className="w-full text-sm">

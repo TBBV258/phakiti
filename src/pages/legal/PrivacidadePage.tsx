@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LayoutLegal, Seccao } from './comum'
-import { ENTIDADE } from './constantes'
+import { canalContacto, ENTIDADE, identificacaoEntidade } from './constantes'
 
 const INDICE: [string, string][] = [
   ['ambito', 'Âmbito e responsáveis'],
@@ -24,7 +24,7 @@ export default function PrivacidadePage() {
       <Seccao id="ambito" titulo="1. Âmbito e responsáveis">
         <p>
           Esta Política explica como tratamos os dados pessoais na plataforma <strong>Phakiti</strong>, explorada por{' '}
-          {ENTIDADE.nome}, NUIT {ENTIDADE.nuit}, com sede em {ENTIDADE.sede}.
+          {identificacaoEntidade()}.
         </p>
         <ul>
           <li>
@@ -131,7 +131,7 @@ export default function PrivacidadePage() {
       <Seccao id="direitos" titulo="9. Os seus direitos">
         <p>
           Pode pedir acesso, rectificação, actualização ou eliminação dos seus dados, e opor-se a tratamentos que não sejam
-          necessários. Os pedidos sobre a sua conta são enviados para {ENTIDADE.emailPrivacidade}. Os clientes finais devem
+          necessários. Os pedidos sobre a sua conta são enviados por {canalContacto(true)}. Os clientes finais devem
           dirigir os pedidos à instituição de crédito com quem se relacionam.
         </p>
         <p>Alguns dados não podem ser apagados enquanto a lei exigir a sua conservação (por exemplo, registos financeiros).</p>
@@ -161,7 +161,7 @@ export default function PrivacidadePage() {
 
       <Seccao id="contactos" titulo="13. Contactos">
         <p>
-          Questões de privacidade: {ENTIDADE.emailPrivacidade} · {ENTIDADE.sede}.
+          Questões de privacidade: {canalContacto(true)}{ENTIDADE.sede ? ` · ${ENTIDADE.sede}` : ''}.
         </p>
       </Seccao>
     </LayoutLegal>

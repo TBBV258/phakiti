@@ -60,8 +60,8 @@ export function LayoutLegal({
         <div className="mt-6 flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
           <p>
-            Versão provisória, em revisão jurídica. Os campos entre parênteses rectos serão preenchidos com os dados da
-            entidade responsável antes da entrada em produção.
+            Versão provisória, em revisão jurídica. A entidade que explora o Phakiti está em constituição: a denominação,
+            o NUIT e a sede serão publicados aqui antes do início da actividade comercial.
           </p>
         </div>
 

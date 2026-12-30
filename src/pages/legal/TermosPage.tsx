@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { LayoutLegal, Seccao } from './comum'
-import { ENTIDADE } from './constantes'
+import { canalContacto, ENTIDADE, identificacaoEntidade } from './constantes'
 
 const INDICE: [string, string][] = [
   ['objecto', 'Objecto e aceitação'],
@@ -28,7 +28,7 @@ export default function TermosPage() {
         <p>
           Estes Termos e Condições regulam o acesso e a utilização da plataforma <strong>Phakiti</strong>, um software
           disponibilizado como serviço (SaaS) para a gestão de operações de microcrédito em Moçambique, explorado por{' '}
-          {ENTIDADE.nome}, NUIT {ENTIDADE.nuit}, com sede em {ENTIDADE.sede} (“Phakiti”, “nós”).
+          {identificacaoEntidade()} (“Phakiti”, “nós”).
         </p>
         <p>
           Ao criar uma conta e marcar a caixa “Li e aceito”, declara que leu, compreendeu e aceita estes Termos e a{' '}
@@ -180,7 +180,7 @@ export default function TermosPage() {
 
       <Seccao id="contactos" titulo="16. Contactos">
         <p>
-          Para questões sobre estes Termos: {ENTIDADE.email} · {ENTIDADE.sede}.
+          Para questões sobre estes Termos: {canalContacto()}{ENTIDADE.sede ? ` · ${ENTIDADE.sede}` : ''}.
         </p>
       </Seccao>
     </LayoutLegal>

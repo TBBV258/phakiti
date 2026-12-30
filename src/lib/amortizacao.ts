@@ -22,7 +22,7 @@ export interface PlanoAmortizacao {
   totalJuros: Decimal
   totalPagar: Decimal
   tan: Decimal   // Taxa Anual Nominal
-  taeg: Decimal  // Taxa Anual Efectiva Global (aproximada)
+  taeg: Decimal  // Taxa Anual Efectiva Global, em % (TIR das prestações, anualizada)
 }
 
 function diasPorPeriodicidade(p: Periodicidade): number {
@@ -200,18 +200,40 @@ export function calcularPrice(
 }
 
 /**
- * Calcula a TAEG usando o método Newton-Raphson (aproximação)
+ * TAEG: taxa anual efectiva global, em percentagem.
+ * Procura a taxa por período i (TIR) que iguala o valor recebido pelo cliente ao valor actual
+ * das prestações, Σ prestação_k ÷ (1 + i)^k, e anualiza-a de forma composta:
+ * TAEG = (1 + i)^(períodos por ano) − 1.
+ * `valorRecebido` é o capital menos os encargos pagos à cabeça (comissões, seguros), para que
+ * entrem no custo. Igual à função SQL private.taeg_efectiva.
+ * TODO(confirmar): fórmula e encargos a incluir exigidos pelo Banco de Moçambique.
  */
-function calcularTAEG(capital: Decimal, prestacoes: Prestacao[], periodicidade: Periodicidade): Decimal {
-  // Simplificação: TIR mensal × 12 × 100 para uma primeira aproximação
-  // Uma implementação exacta requer iteração numérica completa
-  if (prestacoes.length === 0) return new Decimal(0)
-  const totalPagar = prestacoes.reduce((a, p) => a.plus(p.total), new Decimal(0))
-  const juroTotal = totalPagar.minus(capital)
-  // duração real em meses (13 prestações semanais ≈ 3 meses, não 13)
-  const duracaoMeses = new Decimal(prestacoes.length).mul(12).div(PERIODOS_POR_ANO[periodicidade])
-  const taegAprox = juroTotal.div(capital).div(duracaoMeses).mul(12).mul(100)
-  return arredondar(taegAprox)
+export function calcularTAEG(valorRecebido: Decimal, prestacoes: Pick<Prestacao, 'total'>[], periodicidade: Periodicidade): Decimal {
+  if (prestacoes.length === 0 || valorRecebido.lte(0)) return new Decimal(0)
+  const um = new Decimal(1)
+  const valorActual = (i: Decimal) => {
+    let soma = new Decimal(0)
+    let desconto = um
+    const factor = um.plus(i)
+    for (const p of prestacoes) {
+      desconto = desconto.div(factor)
+      soma = soma.plus(p.total.mul(desconto))
+    }
+    return soma
+  }
+  // Sem juros (ou a pagar menos do que recebeu) a taxa efectiva é zero
+  if (valorActual(new Decimal(0)).lte(valorRecebido)) return new Decimal(0)
+  // O valor actual desce quando a taxa sobe: alarga o intervalo e depois divide-o ao meio
+  let baixo = new Decimal(0)
+  let alto = new Decimal(1)
+  while (valorActual(alto).gt(valorRecebido) && alto.lt(1000)) alto = alto.mul(2)
+  for (let n = 0; n < 200 && alto.minus(baixo).gt('1e-14'); n++) {
+    const meio = baixo.plus(alto).div(2)
+    if (valorActual(meio).gt(valorRecebido)) baixo = meio
+    else alto = meio
+  }
+  const i = baixo.plus(alto).div(2)
+  return arredondar(um.plus(i).pow(PERIODOS_POR_ANO[periodicidade]).minus(1).mul(100))
 }
 
 export function calcularAmortizacao(
